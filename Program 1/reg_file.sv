@@ -2,7 +2,8 @@
 module reg_file(
   input       clk,
               wen,
-  input [2:0] addr,
+  input [2:0] raddr,
+  input [2:0] waddr,
   input [7:0] dat_in,
   output[7:0] dat_out1, 
   output[7:0] dat_out2);
@@ -12,9 +13,10 @@ module reg_file(
 
   // Writes might have to be sequential but im not really sure yet
   if (wen) begin
-    core[addr] = dat_in;
+    core[waddr] = dat_in;
   end
 
-  dat_out = core[addr];
+  dat_out1 = core[0]; // read out r0 by default
+  dat_out2 = core[raddr];
 
 endmodule
