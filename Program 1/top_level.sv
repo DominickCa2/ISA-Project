@@ -23,8 +23,9 @@ module top_level(
   logic[7:0] min = 'd8;
 
   logic[9:0] prog_ct;   // program counter
-  logic[8:0] inst;        // instruction (decoded from instruction mem)
-  logic[2:0] reg_re_addr;  // register address in reg file
+  logic[8:0] inst;      // instruction (decoded from instruction mem)
+  logic[2:0] reg_raddr; // register to read from (other is default r0)
+  logic[2:0] reg_waddr; // register to write to
   logic[7:0] reg_in;    // value we want to write to reg file
   logic[2:0] funct;     // function for the ALU
 
@@ -73,12 +74,12 @@ module top_level(
     if (inst[8:6] == 'b000) begin
       funct = inst[2:0];
       reg_addr = inst[5:3];
-      case(inst[2:0]) 
-        wr_en = 'b1;
-        'b000: begin
-                 
-               end
-
+      wr_en = 'b0;          // not writing to datamem
+      reg_write = 'b1;      // we are writing to reg file
+      reg_waddr = 'b0;      // 0 by default except move
+      if (funct == 'b101) begin
+        reg_waddr = reg_addr; // not sure if this is right yet
+      end
       endcase
     end
   end
