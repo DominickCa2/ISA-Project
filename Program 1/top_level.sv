@@ -56,12 +56,12 @@ module top_level(
 
   reg_file reg_f(
     .clk, 
-    .wen(reg_write), 
-    .re_addr(reg_addr),   // read address
-    .wr_addr(
-    .dat_in(reg_in), 
-    .dat_out1(data1), 
-    .dat_out2(data2));
+    .wen(reg_write),       // write enable
+    .re_addr(reg_raddr),   // read address
+    .wr_addr(reg_waddr),   // write address
+    .dat_in(reg_in),       // write value
+    .dat_out1(data1),      // read from r0
+    .dat_out2(data2));     // read from other register
 
   always_ff @(posedge clk) begin
     if (reset) 
@@ -70,18 +70,51 @@ module top_level(
 
   // Decode instructions
   always_comb begin
-    // Handle R type
-    if (inst[8:6] == 'b000) begin
-      funct = inst[2:0];
-      reg_addr = inst[5:3];
-      wr_en = 'b0;          // not writing to datamem
-      reg_write = 'b1;      // we are writing to reg file
-      reg_waddr = 'b0;      // 0 by default except move
-      if (funct == 'b101) begin
-        reg_waddr = reg_addr; // not sure if this is right yet
+    // Set control signals to zero
+    wr_en = 'b0;
+    reg_write = 'b0;
+    alu_src = 'b0;
+    branch = 'b0;
+    mem_read = 'b0;
+    carry_in = 'b0;
+
+    // Set default registers
+    reg_waddr = 'b0;
+    reg_raddr = 'b0;
+
+    // TODO: Have a mux to handle alu_src
+    case(inst[8:6])
+      // Handle R type
+      'b000: begin
+        funct = inst[2:0];
+        reg_write = 'b1;      // All R types write to reg file
+        // Handle MOVE operation
+        if (funct == 'b101) begin
+          reg_waddr = inst[5:3];
+        end else begin
+          reg_raddr = inst[5:3];
+        end
+      end 
+      // Handle I type (MOVI, LSR, LSL)
+      // MOVI
+      'b101: begin
+        reg_write = 'b1;
+        data2 = {2'b00, inst[5:0]};  // Sign extended immediate (assume unsigned for now)
+        funct = 'b100;
       end
-      endcase
-    end
+      // LSR/LSL
+      'b110, 'b111: begin
+        reg_write = 'b1;
+        reg_raddr = inst[5:3];
+        funct = inst[8:6];
+        data2 = {5'b0, inst[2:0]};   // Shift amount is unsigned
+      end
+      // LOAD/STORE (not done yet)
+      'b010: begin
+        reg_write = 'b1;
+        reg_raddr = inst[5:3];
+      end
+    endcase
   end
 
 
