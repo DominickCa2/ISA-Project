@@ -5,7 +5,7 @@ module dat_mem(
               ren,    // read enable
   input [7:0] addr,
               dat_in,
-  output[7:0] dat_out);
+  output logic[7:0] dat_out);
 
   logic[7:0] core[256];
 
