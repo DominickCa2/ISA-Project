@@ -8,6 +8,7 @@ module top_level(
 
   // control signals
   logic     mem_write;   // datamem write enable
+  logic     mem_read;    // datamem read enable
   logic     reg_write;   // reg file write enable
 
   // accumulator architecture - r0 is accumulator
@@ -21,7 +22,7 @@ module top_level(
 
   logic[9:0] prog_ct;    // program counter
   logic[8:0] inst;       // instruction (decoded from instruction mem)
-  logic[2:0] reg_raddr1; // register to read from
+  logic[2:0] reg_raddr; // register to read from
   // removed reg_raddr2 for 2-port compliance 
   logic[2:0] reg_waddr;  // register to write to
   logic[7:0] reg_in;     // value we want to write to reg file
@@ -45,6 +46,7 @@ module top_level(
   dat_mem dm1(
     .clk, 
     .wen(mem_write), 
+    .ren(mem_read),
     .addr(data1),        // address from r0 by default
     .dat_in(data2_reg),  // write data from data2_reg
     .dat_out(mem_out));
@@ -65,11 +67,11 @@ module top_level(
     .clk, 
     .reset,                // reset signal for accumulator
     .wen(reg_write),       // write enable
-    .raddr1(reg_raddr1),   // read address 1
+    .raddr(reg_raddr),   // read address 1
     .waddr(reg_waddr),     // write address
     .dat_in(reg_in),       // write value
     .dat_out1(data1),      // read from r0
-    .dat_out2(data2_reg)); // read from raddr1
+    .dat_out2(data2_reg)); // read from raddr
 
   // sequential logic with jump support
   always_ff @(posedge clk) begin
@@ -133,7 +135,7 @@ module top_level(
 
     // default register addresses
     reg_waddr = 'b0;
-    reg_raddr1 = 'b0;
+    reg_raddr = 'b0;
     // raddr2 removed for 2-port compliance
     
     // default values to prevent latches
@@ -150,7 +152,12 @@ module top_level(
         reg_write = 'b1;      // all r-types write to accumulator
         reg_waddr = 3'b000;   // write to accumulator (r0)
         reg_in = alu_out;     // alu output to accumulator
-        reg_raddr1 = inst[5:3]; // read operand from register
+        // Handle move operation
+        if (funct == 'b101) begin
+          reg_waddr = inst[5:3];
+        end else begin
+          reg_raddr = inst[5:3];
+        end
         // accumulator is implicit first operand (already connected to alu)
       end 
       // accumulator immediate operations
@@ -174,10 +181,11 @@ module top_level(
       end
       // load/store operations
       'b010: begin
-        reg_raddr1 = inst[5:3];
+        reg_raddr = inst[5:3];
         // load
         if (inst[2:0] == 'b000) begin
           reg_write = 'b1;
+          mem_read = 'b1;
           // address from r0 by default
           reg_in = mem_out;           // datamem output to reg file
         // store
@@ -194,13 +202,13 @@ module top_level(
       
       // bez - branch if register equals zero
       'b100: begin
-        reg_raddr1 = inst[5:3];  // Register to check for zero
+        reg_raddr = inst[5:3];  // Register to check for zero
         jump_index = inst[2:0];  // Jump table index from instruction
       end
       
       // bnz - branch if register not zero
       'b011: begin
-        reg_raddr1 = inst[5:3];  // Register to check for zero
+        reg_raddr = inst[5:3];  // Register to check for zero
         jump_index = inst[2:0];  // Jump table index from instruction
       end
     endcase
