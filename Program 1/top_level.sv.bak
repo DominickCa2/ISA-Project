@@ -1,0 +1,221 @@
+// top level module
+module top_level(
+  input        clk, 
+               reset, 
+               start
+  output logic done);
+
+  // control signals
+  logic     mem_write;   // datamem write enable
+  logic     mem_read;    // datamem read enable
+  logic     reg_write;   // reg file write enable
+  logic     alu_src;     // chooses reg read vs immediate
+  logic     branch; 
+  // get the rest later
+
+  // MILESTONE 2: Accumulator Architecture (R0 is accumulator)
+  logic[7:0] data1;      // 1st data read (r0 by default)
+  logic[7:0] data2;      // 2nd data read from reg file
+  logic[7:0] data3;      // 3rd data read - only used for branches
+  logic[7:0] alu_out;    // read out from ALU
+
+  // other data stuff
+  logic[7:0] max = 'd0;
+  logic[7:0] min = 'd8;
+
+  logic[9:0] prog_ct;    // program counter
+  logic[8:0] inst;       // instruction (decoded from instruction mem)
+  logic[2:0] reg_raddr1; // register to read from
+  logic[2:0] reg_raddr2; 
+  logic[2:0] reg_waddr;  // register to write to
+  logic[7:0] reg_in;     // value we want to write to reg file
+  logic[2:0] funct;      // function for the ALU
+
+  // Datamem stuff
+  logic[7:0] mem_out;    // datamem output (LOAD)
+
+  logic      carry_in; 
+  logic      carry_out;
+  logic      carry_flag;  // NEW: Carry flag register for multi-precision
+  
+  // MILESTONE 2: Jump lookup table
+  logic[9:0] jump_table[8];  // 8 possible jump targets
+  logic[2:0] jump_index;
+  
+  // MILESTONE 2: Done flag control
+  parameter END_ADDRESS = 10'd100;  // Define program end address
+  
+
+  // instantiate stuff
+  dat_mem dm1(
+    .clk, 
+    .wen(mem_write), 
+    .addr(data1),        // By default we take the address from r0
+    .dat_in(data2),      // Write data from data2 reg
+    .dat_out(mem_out));
+
+  instruction_mem inst_mem(
+    .addr(prog_ct), 
+    .dat_out(inst));
+
+  alu alu1(
+    .data1(data1),        // MILESTONE 2: Use R0 (data1) as accumulator
+    .data2, 
+    .funct, 
+    .carry_in, 
+    .data_out(alu_out), 
+    .carry_out);
+
+  reg_file reg_f(
+    .clk, 
+    .reset,                // MILESTONE 2: Reset signal for accumulator
+    .wen(reg_write),       // write enable
+    .raddr1(reg_raddr1),   // read address 1
+    .raddr2(reg_raddr2),   // read address 2
+    .waddr(reg_waddr),     // write address
+    .dat_in(reg_in),       // write value
+    .dat_out1(data1),      // read from r0
+    .dat_out2(data2),      // read from raddr1
+    .dat_out3(data3));     // read from raddr2
+
+  // MILESTONE 2: Enhanced sequential logic
+  always_ff @(posedge clk) begin
+    if (reset) begin
+      prog_ct <= 'd0;
+      // R0 (accumulator) will be reset via register file
+      carry_flag <= 1'b0;     // Reset carry flag
+    end else if (!start) begin
+      // MILESTONE 2: Enhanced program counter with jump support
+      case(inst[8:6])
+        'b001: begin  // BREAK - Unconditional jump
+          prog_ct <= jump_table[jump_index];
+        end
+        'b100: begin  // BEZ - Branch if equal
+          if (data2 == data3)
+            prog_ct <= jump_table[jump_index];
+          else
+            prog_ct <= prog_ct + 'd1;
+        end
+        'b011: begin  // BNZ - Branch if not equal
+          if (data2 != data3)
+            prog_ct <= jump_table[jump_index];
+          else
+            prog_ct <= prog_ct + 'd1;
+        end
+        default: begin  // Normal increment
+          prog_ct <= prog_ct + 'd1;
+        end
+      endcase
+      
+      // R0 (accumulator) is updated automatically via register file write
+      
+      // Update carry flag for multi-precision arithmetic
+      if (funct == 3'b000) begin  // ADD operation updates carry
+        carry_flag <= carry_out;
+      end
+    end
+  end
+  
+  // MILESTONE 2: Automatic done flag
+  assign done = (prog_ct >= END_ADDRESS);
+  
+  // MILESTONE 2: Initialize jump lookup table
+  initial begin
+    jump_table[0] = 10'd20;  // Label0 address
+    jump_table[1] = 10'd35;  // Label1 address  
+    jump_table[2] = 10'd50;  // Label2 address
+    jump_table[3] = 10'd65;  // Label3 address
+    jump_table[4] = 10'd80;  // Label4 address
+    jump_table[5] = 10'd95;  // Label5 address
+    jump_table[6] = 10'd110; // Label6 address
+    jump_table[7] = 10'd125; // Label7 address
+  end
+
+  // Decode instructions
+  always_comb begin
+    // Set control signals to zero
+    mem_write = 'b0;
+    reg_write = 'b0;
+    alu_src = 'b0;
+    branch = 'b0;
+    mem_read = 'b0;
+    carry_in = carry_flag;  // MILESTONE 2: Use stored carry flag
+
+    // Set default registers
+    reg_waddr = 'b0;
+    reg_raddr1 = 'b0;
+    reg_raddr2 = 'b0;
+
+    // TODO: Have a mux to handle alu_src
+    case(inst[8:6])
+      // MILESTONE 2: Accumulator-based R type operations
+      'b000: begin
+        funct = inst[2:0];
+        reg_write = 'b1;      // All R types write to accumulator (R0)
+        reg_waddr = 3'b000;   // Write to accumulator register (R0)
+        reg_in = alu_out;     // Write ALU output to accumulator
+        reg_raddr1 = inst[5:3]; // Read operand from register
+        // Accumulator is implicit first operand (already connected to ALU)
+      end 
+      // MILESTONE 2: Accumulator immediate operations
+      // MOVI - Move immediate to accumulator
+      'b101: begin
+        reg_write = 'b1;
+        reg_waddr = 3'b000;   // Write to accumulator (R0)
+        reg_in = alu_out;  
+        data2 = {2'b00, inst[5:0]};  // Zero-extended immediate
+        funct = 'b100;        // Use MOVI function in ALU
+      end
+      // MILESTONE 2: Accumulator shift operations
+      // LSR/LSL - Shift accumulator by immediate amount
+      'b110, 'b111: begin
+        reg_write = 'b1;
+        reg_waddr = 3'b000;   // Write result back to accumulator
+        reg_in = alu_out;
+        funct = inst[8:6];    // LSR or LSL function
+        data2 = {5'b0, inst[2:0]};   // Shift amount (0-7)
+        // Accumulator is implicit source operand
+      end
+      // LOAD/STORE (not done yet)
+      'b010: begin
+        reg_raddr1 = inst[5:3];
+        // LOAD
+        if (inst[2:0] == 'b000) begin
+          mem_read = 'b1;
+          reg_write = 'b1;
+          // We already read address from r0 by default
+          reg_in = mem_out;           // datamem output -> write to reg file
+        // STORE
+        end else begin
+          mem_write = 'b1;
+          // We already write data2 to memory by default
+          // I guess this is all we have to do?
+        end
+      end
+      // MILESTONE 2: Jump operations using lookup table
+      // BREAK - Unconditional jump using lookup table
+      'b001: begin
+        jump_index = inst[2:0];  // Jump table index from instruction
+        // Jump will be handled in separate always_ff block
+      end
+      
+      // BEZ - Branch if equal to zero
+      'b100: begin
+        reg_raddr1 = inst[5:3];  // First comparison operand
+        reg_raddr2 = inst[2:0];  // Second comparison operand  
+        jump_index = data1[2:0]; // Jump index from R0
+        // Branch condition: data2 == data3
+        // Jump will be handled in separate always_ff block
+      end
+      
+      // BNZ - Branch if not equal to zero
+      'b011: begin
+        reg_raddr1 = inst[5:3];  // First comparison operand
+        reg_raddr2 = inst[2:0];  // Second comparison operand
+        jump_index = data1[2:0]; // Jump index from R0
+        // Branch condition: data2 != data3
+        // Jump will be handled in separate always_ff block
+      end
+    endcase
+  end
+endmodule

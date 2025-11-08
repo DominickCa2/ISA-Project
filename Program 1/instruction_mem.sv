@@ -1,10 +1,11 @@
 // instruction memory module
 module instruction_mem(
-  input [9:0] addr, // Make addr 10 bit for now, can change later if we need more space
+  input [9:0] addr, // 10 bit addr, can change later if needed
   output[8:0] dat_out);
-  // Will be read only - don't need wr_en stuff
+  // read only - no write enable needed
 
-  logic[8:0] core[256]; // Probably will need more than 256
+  // initialize with nops to prevent x's during simulation
+  logic[8:0] core[256] = '{default: 9'b0};
 
   assign dat_out = core[addr];
 
