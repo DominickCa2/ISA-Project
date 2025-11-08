@@ -1,11 +1,11 @@
 // alu module
 module alu(
-  input[7:0]  data1, 
-              data2, 
-  input[2:0]  funct, 
-  input       carry_in, 
-  output[7:0] data_out,
-  output      carry_out);
+  input[7:0] data1, 
+             data2, 
+  input[2:0] funct, 
+  input      carry_in, 
+  output logic[7:0] data_out,
+  output logic      carry_out);
 
   logic[8:0] result; // extra bit for carry_out
 
