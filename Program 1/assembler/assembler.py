@@ -31,7 +31,7 @@ class RTypeEncoder:
             raise ValueError(f"R-type instruction needs 1 register: {opcode}")
         
         opcode_bits = inst_info['opcode']
-        reg_bits = parse_register_func(parts[1])
+        reg_bits = ProcessorAssembler.parse_register(parts[1])
         funct_bits = inst_info['funct']
         
         return opcode_bits + reg_bits + funct_bits
@@ -48,7 +48,23 @@ class ITypeEncoder:
     @staticmethod
     def encode(opcode, parts, inst_info, parse_immediate_func):
         # i-type encoding logic here
-        pass
+        # MOVI, LSL, LSR
+        # MOVI: 3 bit opcode, 6 bit imm
+        # LSL, LSR: 3 bit opcode, 3 bit reg, 3 bit imm
+        opcode_bits = inst_info['opcode']
+        if (opcode == 'MOVI'):
+            if (len(parts) != 2):
+                raise ValueError(f"MOVI needs 1 immediate")
+            imm_bits = parse_immediate_func(parts[1])
+            return opcode_bits + sign_extend(imm_bits, 6)
+        else:
+            if (len(parts) != 3):
+                raise ValueError(f"LSL/LSR need 1 reg + 1 immediate")
+            reg_bits = ProcessorAssembler.parse_register(parts[1])
+            imm_bits = ProcessorAssembler.parse_immediate(parts[2])
+            return opcode_bits + reg_bits + sign_extend(imm_bits, 3)
+            
+
 
 class BTypeEncoder:
     @staticmethod
@@ -62,7 +78,13 @@ class BTypeEncoder:
     @staticmethod
     def encode(opcode, parts, inst_info, parse_immediate_func):
         # b-type encoding logic here
-        pass
+        opcode_bits = inst_info['opcode']
+        if (len(parts) != 2):
+            raise ValueError(f"Break needs 1 register")
+        reg_bits = ProcessorAssembler.parse_register(parts[1])
+        # last 3 bits dont matter
+        return opcode_bits + reg_bits + '000' 
+            
 
 class ProcessorAssembler:
     def __init__(self):
@@ -70,7 +92,7 @@ class ProcessorAssembler:
         self.INSTRUCTIONS = {}
         self.INSTRUCTIONS.update(RTypeEncoder.get_instructions())
         self.INSTRUCTIONS.update(ITypeEncoder.get_instructions())
-        
+        self.INSTRUCTIONS.update(BTypeEncoder.get_instructions())
         self.machine_code = []
     
     def encode_instruction(self, instruction):
@@ -91,10 +113,12 @@ class ProcessorAssembler:
             return ITypeEncoder.encode(opcode, parts, inst_info, self.parse_immediate)
         elif format_type == 'B':
             return BTypeEncoder.encode(opcode, parts, inst_info, self.parse_register)
+            # Probably don't need self.parse ??? since they can be static methods
         else:
             raise ValueError(f"Unknown format type: {format_type}")
     
-    def parse_register(self, reg_str):
+    @staticmethod
+    def parse_register(reg_str):
         # convert 'r1' to '001', r2 to '010', etc.
         if not reg_str.lower().startswith('r'):
             raise ValueError(f"Invalid register: {reg_str}")
@@ -105,17 +129,18 @@ class ProcessorAssembler:
         
         return format(reg_num, '03b')  # format as 3-bit binary string
     
-    def parse_immediate(self, imm_str):
+    @staticmethod
+    def parse_immediate(imm_str):
         # convert immediate value to integer
         # handle hex format 
         if imm_str.startswith('0x'):
-            return int(imm_str, 16)
+            return str(bin(int(imm_str, 16))) # some typecasting
         # handle decimal with # prefix 
         elif imm_str.startswith('#'):
-            return int(imm_str[1:])
+            return str(bin(int(imm_str[1:])))
         # handle plain decimal 
         else:
-            return int(imm_str)
+            return str(bin(int(imm_str)))
     
     def assemble(self, input_file, output_file):
         # main assembler function - r-type focus
@@ -159,6 +184,19 @@ class ProcessorAssembler:
         except Exception as e:
             print(f"ASSEMBLY ERROR: {e}")
             return False
+        
+
+def sign_extend(num: str, length: int):
+    # also handles the prefix (0b...)
+    chum = ""
+    if (num[0] == '0'):
+        stuff = num[2:]
+        chum = '0' * (length - len(stuff))
+        return chum + stuff
+    else:
+        stuff = num[3:]
+        chum = '1' * (length - len(stuff))
+        return chum + stuff
 
 if __name__ == "__main__":
     import sys
@@ -182,11 +220,11 @@ SLT r1
 MOVE r1
 LOAD r1
 STORE r1
-MOVI r1 #5
+MOVI 5
 LSR r1 #5
 LSL r1 #1
-BNZ r1 #6
-BEZ r1 #2
+BNZ r1 
+BEZ r1 
 B r4"""
         
         with open("test_r.asm", "w") as f:
