@@ -8,20 +8,12 @@ class RTypeEncoder:
             'XOR': {'opcode': '000', 'format': 'R', 'funct': '010'},
             'SLT': {'opcode': '000', 'format': 'R', 'funct': '011'},
             'MOVE': {'opcode': '000', 'format': 'R', 'funct': '101'},
+            'LSR': {'opcode': '000', 'format': 'R', 'funct': '110'},   
+            'LSL': {'opcode': '000', 'format': 'R', 'funct': '111'},  
             
             # r-type instructions (opcode 010) - memory operations
             'LOAD': {'opcode': '010', 'format': 'R', 'funct': '000'},
             'STORE': {'opcode': '010', 'format': 'R', 'funct': '001'},
-            
-            # b-type instructions - branch operations
-            'BNZ': {'opcode': '011', 'format': 'B'},
-            'BEZ': {'opcode': '100', 'format': 'B'},
-            'B': {'opcode': '101', 'format': 'B'},  # conflict with movi
-            
-            # i-type instructions
-            'MOVI': {'opcode': '101', 'format': 'I'},  # conflict with B? (should think of a different opcode)
-            'LSR': {'opcode': '110', 'format': 'I'},   
-            'LSL': {'opcode': '111', 'format': 'I'},  
         }
     
     @staticmethod
@@ -40,9 +32,10 @@ class ITypeEncoder:
     @staticmethod
     def get_instructions():
         return {
-            'MOVI': {'opcode': '101', 'format': 'I'},
-            'LSR': {'opcode': '110', 'format': 'I'},
-            'LSL': {'opcode': '111', 'format': 'I'}
+            'MOVI': {'opcode': '101', 'format': 'I'}, 
+            'BNZ': {'opcode': '011', 'format': 'I'}, 
+            'BEZ': {'opcode': '100', 'format': 'I'}, 
+            'B': {'opcode': '111', 'format': 'I'}
         }
     
     @staticmethod
@@ -51,48 +44,32 @@ class ITypeEncoder:
         # MOVI, LSL, LSR
         # MOVI: 3 bit opcode, 6 bit imm
         # LSL, LSR: 3 bit opcode, 3 bit reg, 3 bit imm
-        opcode_bits = inst_info['opcode']
-        if (opcode == 'MOVI'):
-            if (len(parts) != 2):
-                raise ValueError(f"MOVI needs 1 immediate")
-            imm_bits = parse_immediate_func(parts[1])
-            return opcode_bits + sign_extend(imm_bits, 6)
-        else:
-            if (len(parts) != 3):
-                raise ValueError(f"LSL/LSR need 1 reg + 1 immediate")
-            reg_bits = ProcessorAssembler.parse_register(parts[1])
-            imm_bits = ProcessorAssembler.parse_immediate(parts[2])
-            return opcode_bits + reg_bits + sign_extend(imm_bits, 3)
-            
-
-
-class BTypeEncoder:
-    @staticmethod
-    def get_instructions():
-        return {
-            'BNZ': {'opcode': '011', 'format': 'B'},
-            'BEZ': {'opcode': '100', 'format': 'B'},
-            'B': {'opcode': '101', 'format': 'B'}
+        # Hamming lut (change this for other programs)
+        lut = {
+            "loop1": "7", 
+            "loop2": "10", 
+            "loop3": "21", 
+            "notMin": "44", 
+            "notMax": "52"
         }
-    
-    @staticmethod
-    def encode(opcode, parts, inst_info, parse_immediate_func):
-        # b-type encoding logic here
         opcode_bits = inst_info['opcode']
         if (len(parts) != 2):
-            raise ValueError(f"Break needs 1 register")
-        reg_bits = ProcessorAssembler.parse_register(parts[1])
-        # last 3 bits dont matter
-        return opcode_bits + reg_bits + '000' 
+            raise ValueError(f"I-type instruction needs 1 immediate")
+        imm_bits = "------"
+        if (opcode == 'MOVI'):
+            imm_bits = parse_immediate_func(parts[1])
+        else:
+            label = parts[1]
+            imm_bits = parse_immediate_func(lut[label])
+        return opcode_bits + sign_extend(imm_bits, 6)
             
 
 class ProcessorAssembler:
-    def __init__(self):
+    def __init__(self): 
         # combine all instruction types
         self.INSTRUCTIONS = {}
         self.INSTRUCTIONS.update(RTypeEncoder.get_instructions())
         self.INSTRUCTIONS.update(ITypeEncoder.get_instructions())
-        self.INSTRUCTIONS.update(BTypeEncoder.get_instructions())
         self.machine_code = []
     
     def encode_instruction(self, instruction):
@@ -111,8 +88,6 @@ class ProcessorAssembler:
             return RTypeEncoder.encode(opcode, parts, inst_info, self.parse_register)
         elif format_type == 'I':
             return ITypeEncoder.encode(opcode, parts, inst_info, self.parse_immediate)
-        elif format_type == 'B':
-            return BTypeEncoder.encode(opcode, parts, inst_info, self.parse_register)
             # Probably don't need self.parse ??? since they can be static methods
         else:
             raise ValueError(f"Unknown format type: {format_type}")
@@ -227,7 +202,7 @@ BNZ r1
 BEZ r1 
 B r4"""
         
-        with open("test_r.asm", "w") as f:
-            f.write(test_code)
+        # with open("test_r.asm", "w") as f:
+        #     f.write(test_code)
         
         assembler.assemble("test_r.asm", "test_r.bin")
