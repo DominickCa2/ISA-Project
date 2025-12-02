@@ -39,19 +39,12 @@ class ITypeEncoder:
         }
     
     @staticmethod
-    def encode(opcode, parts, inst_info, parse_immediate_func):
+    def encode(opcode, parts, inst_info, parse_immediate_func, lut):
         # i-type encoding logic here
         # MOVI, LSL, LSR
         # MOVI: 3 bit opcode, 6 bit imm
         # LSL, LSR: 3 bit opcode, 3 bit reg, 3 bit imm
         # Hamming lut (change this for other programs)
-        lut = {
-            "loop1": "7", 
-            "loop2": "10", 
-            "loop3": "21", 
-            "notMin": "44", 
-            "notMax": "52"
-        }
         opcode_bits = inst_info['opcode']
         if (len(parts) != 2):
             raise ValueError(f"I-type instruction needs 1 immediate")
@@ -60,7 +53,10 @@ class ITypeEncoder:
             imm_bits = parse_immediate_func(parts[1])
         else:
             label = parts[1]
-            imm_bits = parse_immediate_func(lut[label])
+            if (label[0].isdigit()):
+                imm_bits = parse_immediate_func(label)
+            else:
+                imm_bits = parse_immediate_func(str(lut[label]))
         return opcode_bits + sign_extend(imm_bits, 6)
             
 
@@ -71,6 +67,27 @@ class ProcessorAssembler:
         self.INSTRUCTIONS.update(RTypeEncoder.get_instructions())
         self.INSTRUCTIONS.update(ITypeEncoder.get_instructions())
         self.machine_code = []
+        self.LABELS = {}
+
+    def get_labels(self, input_file):
+        try:
+            with open(input_file, 'r') as f:
+                lines = f.readlines()
+
+            n_comments = 0
+            for line_num, line in enumerate(lines):
+                l = line.strip()
+                if (len(l.split()) == 0 or line[:2] == '//'):
+                    n_comments += 1
+                elif (len(l.split()) == 1):
+                    if (l[-1] == ":"): # Found label
+                        self.LABELS[l[:-1]] = line_num - len(self.LABELS) - n_comments    
+                        n_comments += 1         
+
+        except FileNotFoundError:
+            print(f"ERROR: Could not find file {input_file}")
+        except Exception as e:
+            print(f"LABEL ERROR: {e}")
     
     def encode_instruction(self, instruction):
         # route to appropriate encoder
@@ -87,7 +104,7 @@ class ProcessorAssembler:
         if format_type == 'R':
             return RTypeEncoder.encode(opcode, parts, inst_info, self.parse_register)
         elif format_type == 'I':
-            return ITypeEncoder.encode(opcode, parts, inst_info, self.parse_immediate)
+            return ITypeEncoder.encode(opcode, parts, inst_info, self.parse_immediate, self.LABELS)
             # Probably don't need self.parse ??? since they can be static methods
         else:
             raise ValueError(f"Unknown format type: {format_type}")
@@ -124,6 +141,9 @@ class ProcessorAssembler:
         try:
             with open(input_file, 'r') as f:
                 lines = f.readlines()
+
+            self.get_labels(input_file)
+            print(self.LABELS)
             
             # reset machine code
             self.machine_code = []
@@ -131,10 +151,22 @@ class ProcessorAssembler:
             # process each line
             for line_num, line in enumerate(lines, 1):
                 line = line.strip()
+
+                # Ignore blank lines and inline comments
+                if (len(line.split()) == 0):
+                    continue
+
+                # Also ignore labels for now
+                if (line[-1] == ':'):
+                    continue
                 
                 # skip empty lines and comments
                 if not line or line.startswith(';') or line.startswith('//') or line.startswith('#'):
                     continue
+                else:
+                    pos = line.find('//')
+                    if (pos != -1):
+                        line = line[:pos]
                 
                 try:
                     machine_code = self.encode_instruction(line)
@@ -172,6 +204,7 @@ def sign_extend(num: str, length: int):
         stuff = num[3:]
         chum = '1' * (length - len(stuff))
         return chum + stuff
+    
 
 if __name__ == "__main__":
     import sys
@@ -206,3 +239,4 @@ B r4"""
         #     f.write(test_code)
         
         assembler.assemble("test_r.asm", "test_r.bin")
+        
