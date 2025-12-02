@@ -81,7 +81,8 @@ class ProcessorAssembler:
                     n_comments += 1
                 elif (len(l.split()) == 1):
                     if (l[-1] == ":"): # Found label
-                        self.LABELS[l[:-1]] = line_num - len(self.LABELS) - n_comments    
+                        # self.LABELS[l[:-1]] = line_num - len(self.LABELS) - n_comments    
+                        self.LABELS[l[:-1]] = len(self.LABELS)
                         n_comments += 1         
 
         except FileNotFoundError:
@@ -239,4 +240,3 @@ B r4"""
         #     f.write(test_code)
         
         assembler.assemble("test_r.asm", "test_r.bin")
-        
