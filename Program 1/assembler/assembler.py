@@ -69,21 +69,25 @@ class ProcessorAssembler:
         self.machine_code = []
         self.LABELS = {}
 
-    def get_labels(self, input_file):
+    # Set lut = false if you want to print out the line nums to set your lut to
+    def get_labels(self, input_file, lut=True):
         try:
             with open(input_file, 'r') as f:
                 lines = f.readlines()
 
             n_comments = 0
             for line_num, line in enumerate(lines):
+                print(f"Line num: {line_num - n_comments}   Line: {line}")
                 l = line.strip()
-                if (len(l.split()) == 0 or line[:2] == '//'):
+                if (len(l.split()) == 0 or l[:2] == '//'):
                     n_comments += 1
                 elif (len(l.split()) == 1):
                     if (l[-1] == ":"): # Found label
-                        # self.LABELS[l[:-1]] = line_num - len(self.LABELS) - n_comments    
-                        self.LABELS[l[:-1]] = len(self.LABELS)
-                        n_comments += 1         
+                        if (lut):
+                            self.LABELS[l[:-1]] = len(self.LABELS)
+                        else:
+                            self.LABELS[l[:-1]] = line_num - n_comments
+                        n_comments += 1   
 
         except FileNotFoundError:
             print(f"ERROR: Could not find file {input_file}")
@@ -239,4 +243,5 @@ B r4"""
         # with open("test_r.asm", "w") as f:
         #     f.write(test_code)
         
-        assembler.assemble("test_r.asm", "test_r.bin")
+        assembler.assemble("hamming_comments.asm", "test_r.bin")
+
