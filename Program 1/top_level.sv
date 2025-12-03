@@ -3,7 +3,6 @@ module top_level(
   input        clk, 
                reset, 
                start,
-  input [9:0]  end_addr,    // programmable end address  
   output logic done);
 
   // control signals
@@ -15,6 +14,7 @@ module top_level(
   logic[7:0] data1;      // 1st data read (r0 by default)
   logic[7:0] data2_reg;  // 2nd data read from reg file
   logic[7:0] data2;      // 2nd alu operand (muxed)
+  logic[7:0] dm_addr;    // datamem address
   // removed data3 for 2-port compliance
   logic[7:0] alu_out;    // read out from alu
 
@@ -39,15 +39,12 @@ module top_level(
   logic[9:0] jump_table[8];  // 8 possible jump targets
   logic[2:0] jump_index;
   
-  // programmable done flag control
-  
 
   // instantiate stuff
-  dat_mem dm1(
+  dat_mem dm(
     .clk, 
     .wen(mem_write), 
-    .ren(mem_read),
-    .addr(data1),        // address from r0 by default
+    .addr(dm_addr),      
     .dat_in(data2_reg),  // write data from data2_reg
     .dat_out(mem_out));
 
@@ -65,9 +62,8 @@ module top_level(
 
   reg_file reg_f(
     .clk, 
-    .reset,                // reset signal for accumulator
     .wen(reg_write),       // write enable
-    .raddr(reg_raddr),   // read address 1
+    .raddr(reg_raddr),     // read address 1
     .waddr(reg_waddr),     // write address
     .dat_in(reg_in),       // write value
     .dat_out1(data1),      // read from r0
@@ -77,6 +73,7 @@ module top_level(
   always_ff @(posedge clk) begin
     if (reset) begin
       prog_ct <= 'd0;
+      inst <= 'd0;
       // r0 reset via register file
       carry_flag <= 1'b0;     // reset carry flag
     end else if (!start) begin
@@ -112,25 +109,14 @@ module top_level(
   end
   
   // automatic done flag
-  assign done = (prog_ct >= end_addr);
-  
-  // initialize jump lookup table
-  initial begin
-    jump_table[0] = 10'd20;  // label0 address
-    jump_table[1] = 10'd35;  // label1 address  
-    jump_table[2] = 10'd50;  // label2 address
-    jump_table[3] = 10'd65;  // label3 address
-    jump_table[4] = 10'd80;  // label4 address
-    jump_table[5] = 10'd95;  // label5 address
-    jump_table[6] = 10'd110; // label6 address
-    jump_table[7] = 10'd125; // label7 address
-  end
+  assign done = (prog_ct >= 'd67);
 
   // instruction decoder
   always_comb begin
     // default control signals
     mem_write = 'b0;
     reg_write = 'b0;
+    mem_read = 'b0;
     carry_in = carry_flag;  // use stored carry flag
 
     // default register addresses
@@ -143,6 +129,19 @@ module top_level(
     reg_in = 8'b0;
     data2 = data2_reg;  // default to register file output
     jump_index = 3'b000;
+
+    mem_out = 'b0;
+    jump_index = 'b0;
+    carry_out = 'b0;
+    dm_addr = 'b0;
+
+    // Hard coded just for hamming
+    jump_table[0] = 10'd0;  // label0 address
+    jump_table[1] = 10'd6;  // label1 address  
+    jump_table[2] = 10'd9;  // label2 address
+    jump_table[3] = 10'd20;  // label3 address
+    jump_table[4] = 10'd42;  // label4 address
+    jump_table[5] = 10'd49;  // label5 address
 
     // todo: add mux for alu_src
     case(inst[8:6])
@@ -186,6 +185,7 @@ module top_level(
         if (inst[2:0] == 'b000) begin
           reg_write = 'b1;
           mem_read = 'b1;
+          dm_addr = data2_reg;
           // address from r0 by default
           reg_in = mem_out;           // datamem output to reg file
         // store
