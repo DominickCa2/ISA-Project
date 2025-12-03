@@ -23,14 +23,16 @@ loop1:
 	add 	r3
 	move 	r4
 loop2:
+    movi    0
+    add     r3
 	load 	r3 	
 	move 	r5 	// r5 = datamem[i]
 	load 	r4
 	xor 	r5 	
 	move 	r5 	// r5 = datamem[i] ^ datamem[j]
 
-	movi 	9
-	str 	r5 	// datamem[9] = c
+	movi 	20
+	store 	r5 	// datamem[9] = c
 
 	movi 	0
 	move 	r6 	// r6 = diff
@@ -39,7 +41,7 @@ loop2:
 loop3:
 	// actually i change my mind
 	// it would be nice to have a shift amount
-	movi 	9
+	movi 	20
 	load 	r0 	// kind of by default though (load into r0)
 	move 	r5	// set r5 = c
 	lsr	    r7 	// d = c >> k (r0 = r5 >> r7)
@@ -54,42 +56,40 @@ loop3:
 	add 	r7	
 	move 	r7
 	movi 	7
-	slt 	r7 	if 7 < k (r7): break from the loop (7 < k means k >= 8)
+	slt 	r7 	// if 7 < k (r7): break from the loop (7 < k means k >= 8)
 	bez 	loop3
 	movi    0
-  add     r6
+    add     r6
 	slt	    r2	// check diff < min
 	bez	    notMin
 	movi 	0	
-	add 	r2
 	add 	r6
 	move 	r2	// set max = diff
 notMin:
-  movi    0
-  add     r2
+    movi    0
+    add     r1  // changed this from r2 to r1 (we're checking max now)
 	slt 	r6 	// check diff > max
 	bez	    notMax
 	movi 	0
-	add 	r1
 	add 	r6
 	move 	r1	// set max = diff
 notMax:
 	movi 	1	// check inner loop condition (j)
 	add	    r4
 	move 	r4
-	movi 	7
+	movi 	15
 	slt 	r4	// 7 < j: don't loop again
 	bez	    loop2
 
 	movi 	1	// check outer loop condition (i)
 	add 	r3
 	move 	r3
-	movi 	6	// 6 < i: don't loop again
+	movi 	14	// 6 < i: don't loop again
 	slt 	r3
-	bez 	loop 1
+	bez 	loop1
 
 	// outside the for loop now
-	movi 	8
-	str 	r1 	// max in datamem[8]
-	movi 	9
-	str	    r2 	// min in datamem[9]
+	movi 	17
+	store 	r1 	// max in datamem[17]
+	movi 	16
+	store	r2 	// min in datamem[16]
