@@ -1,5 +1,5 @@
 // program 1-2-3    CSE141L   
-module test_bench;
+module test_bench_hamming;
 
 // connections to DUT: clock, reset, start (request), done (acknowledge) 
   bit  clk,
@@ -12,7 +12,7 @@ module test_bench;
   logic[ 4:0] Max1, Max2;		// addresses of pair w/ largest Hamming distance
   logic[ 7:0] Tmp[16];		    // cache of 16 8-bit values assembled from data_mem
 
-  DUT D1(.clk  (clk  ),	        // your design goes here
+  top_level D1(.clk  (clk  ),	        // your design goes here
 		 .reset(reset),			// rename input/output ports as needed
 		 .start(start),
 		 .done (done )); 
@@ -29,7 +29,9 @@ module test_bench;
     #100ns;
 	Min = 'd8;						         // start test bench Min at max value
 	Max = 'd0;						         // start test bench Max at min value
+    // Changed to inst_mem instead of dm
     $readmemb("test1_2.txt",D1.dm.core);
+    $readmemb("inst.txt", D1.inst_mem.core);
 
     for(int i=0; i<16; i++) begin
       Tmp[i] = {D1.dm.core[i]};
