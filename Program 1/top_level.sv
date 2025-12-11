@@ -31,10 +31,11 @@ module top_level(
   // datamem stuff
   logic[7:0] mem_out;    // datamem output (load)
 
-  logic      carry_in; 
+  logic      carry_in;
   logic      carry_out;
   logic      carry_flag;  // carry flag for multi-precision arithmetic
-  
+  logic      done_flag;   // halt instruction flag
+
   // jump lookup table
   logic[9:0] jump_table[8];  // 8 possible jump targets
   logic[2:0] jump_index;
@@ -42,10 +43,10 @@ module top_level(
 
   // instantiate stuff
   dat_mem dm(
-    .clk, 
-    .wen(mem_write), 
-    .addr(dm_addr),      
-    .dat_in(data2_reg),  // write data from data2_reg
+    .clk,
+    .wen(mem_write),
+    .addr(dm_addr),
+    .dat_in(data1),      // write data from accumulator (r0)
     .dat_out(mem_out));
 
   instruction_mem inst_mem(
@@ -62,8 +63,9 @@ module top_level(
 
   reg_file reg_f(
     .clk, 
+    .reset,                // reset signal
     .wen(reg_write),       // write enable
-    .raddr(reg_raddr),     // read address 1
+    .raddr1(reg_raddr),    // read address 1
     .waddr(reg_waddr),     // write address
     .dat_in(reg_in),       // write value
     .dat_out1(data1),      // read from r0
@@ -73,9 +75,10 @@ module top_level(
   always_ff @(posedge clk) begin
     if (reset) begin
       prog_ct <= 'd0;
-      inst <= 'd0;
+      // inst is driven by instruction memory, don't assign it here
       // r0 reset via register file
       carry_flag <= 1'b0;     // reset carry flag
+      done_flag <= 1'b0;      // reset done flag
     end else if (!start) begin
       // program counter with jump support
       case(inst[8:6])
@@ -83,13 +86,15 @@ module top_level(
           prog_ct <= jump_table[jump_index];
         end
         'b100: begin  // bez - branch if register equals zero
-          if (data2_reg == 8'd0)
+          // Check r0 if inst[5:3]==0, otherwise check data2_reg
+          if ((inst[5:3] == 3'b000 && data1 == 8'd0) || (inst[5:3] != 3'b000 && data2_reg == 8'd0))
             prog_ct <= jump_table[jump_index];
           else
             prog_ct <= prog_ct + 'd1;
         end
         'b011: begin  // bnz - branch if register not zero
-          if (data2_reg != 8'd0)
+          // Check r0 if inst[5:3]==0, otherwise check data2_reg
+          if ((inst[5:3] == 3'b000 && data1 != 8'd0) || (inst[5:3] != 3'b000 && data2_reg != 8'd0))
             prog_ct <= jump_table[jump_index];
           else
             prog_ct <= prog_ct + 'd1;
@@ -100,16 +105,21 @@ module top_level(
       endcase
       
       // r0 updated automatically via register file write
-      
+
       // update carry flag for multi-precision
       if (funct == 3'b000) begin  // add operation updates carry
         carry_flag <= carry_out;
       end
+
+      // halt instruction sets done flag
+      if (inst[8:6] == 3'b111) begin  // halt opcode
+        done_flag <= 1'b1;
+      end
     end
   end
   
-  // automatic done flag
-  assign done = (prog_ct >= 'd67);
+  // done signal from halt instruction
+  assign done = done_flag;
 
   // instruction decoder
   always_comb begin
@@ -135,13 +145,17 @@ module top_level(
     carry_out = 'b0;
     dm_addr = 'b0;
 
-    // Hard coded just for hamming
-    jump_table[0] = 10'd0;  // label0 address
-    jump_table[1] = 10'd6;  // label1 address  
-    jump_table[2] = 10'd9;  // label2 address
-    jump_table[3] = 10'd20;  // label3 address
-    jump_table[4] = 10'd42;  // label4 address
-    jump_table[5] = 10'd49;  // label5 address
+    // Jump table for multiply program (updated after fixing sign detection)
+    jump_table[0] = 10'd38;   // a_positive
+    jump_table[1] = 10'd43;   // check_b_sign
+    jump_table[2] = 10'd68;   // b_positive
+    jump_table[3] = 10'd71;   // init_multiply
+    jump_table[4] = 10'd76;   // loop_start
+    jump_table[5] = 10'd93;   // skip_add
+    jump_table[6] = 10'd108;  // loop_end
+    jump_table[7] = 10'd124;  // low_carried
+    jump_table[8] = 10'd130;  // finish_negate
+    jump_table[9] = 10'd133;  // store_result
 
     // todo: add mux for alu_src
     case(inst[8:6])
@@ -169,14 +183,19 @@ module top_level(
         funct = 'b100;        // use movi function in alu
       end
       // accumulator shift operations
-      // lsr/lsl - shift accumulator by immediate
-      'b110, 'b111: begin
+      // lsr - shift accumulator right by immediate
+      'b110: begin
         reg_write = 'b1;
         reg_waddr = 3'b000;   // write result back to accumulator
         reg_in = alu_out;
-        funct = inst[8:6];    // lsr or lsl function
+        funct = inst[8:6];    // lsr function
         data2 = {5'b0, inst[2:0]};   // shift amount (0-7)
         // accumulator is implicit source
+      end
+      // halt - stop execution and assert done
+      'b111: begin
+        // No operation needed - done_flag set in sequential block
+        // PC will not increment when start goes high
       end
       // load/store operations
       'b010: begin
@@ -191,7 +210,8 @@ module top_level(
         // store
         end else begin
           mem_write = 'b1;
-          // write data2_reg to memory
+          dm_addr = data2_reg;        // store address from register
+          // write data1 (r0) to memory
         end
       end
       // jump operations using lookup table

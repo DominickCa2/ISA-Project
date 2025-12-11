@@ -1,6 +1,7 @@
 m255
 K4
 z2
+!s11f vlog 2020.1 2020.02, Feb 28 2020
 13
 !s112 1.1
 !i10d 8192
@@ -8,3 +9,229 @@ z2
 !i10f 100
 cModel Technology
 dC:/Users/Dominick Junior/Downloads/UCSD Stuff/2024-2025/CSE 140L/labs/lab 5/Verilog/part_2
+valu
+Z0 DXx6 sv_std 3 std 0 22 VYECXdT12H8WgbUP_5Y6:3
+Z1 !s110 1765410924
+!i10b 1
+!s100 R1TFhA2PzjnJS3C1gI<3H3
+Z2 !s11b Dg1SIo80bB@j0V0VzS_@n1
+Ika:6ozM6mzH2h?S=F:b]b2
+Z3 VDg1SIo80bB@j0V0VzS_@n1
+S1
+Z4 dC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1
+w1762636173
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/alu.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/alu.sv
+!i122 266
+L0 2 64
+Z5 OV;L;2020.1;71
+r1
+!s85 0
+31
+Z6 !s108 1765410924.000000
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/alu.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/alu.sv|
+!i113 1
+Z7 o-work work -sv
+Z8 tCvgOpt 0
+vdat_mem
+R0
+Z9 !s110 1765410925
+!i10b 1
+!s100 1KIR`UM3=0inj3?3=PLPT2
+R2
+I<@]ZR[X=94YjkmfeGn48>1
+R3
+S1
+R4
+w1762628905
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/dat_mem.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/dat_mem.sv
+!i122 269
+L0 2 15
+R5
+r1
+!s85 0
+31
+R6
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/dat_mem.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/dat_mem.sv|
+!i113 1
+R7
+R8
+vDUT
+R0
+R9
+!i10b 1
+!s100 jn22[TD0E3cRbj1PQ;dfF1
+R2
+I=1S5Q]>T6W=k^iLLeKc5f1
+R3
+S1
+R4
+w1765410713
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/DUT.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/DUT.sv
+!i122 272
+L0 3 234
+R5
+r1
+!s85 0
+31
+Z10 !s108 1765410925.000000
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/DUT.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/DUT.sv|
+!i113 1
+R7
+R8
+n@d@u@t
+vinstruction_mem
+R0
+R9
+!i10b 1
+!s100 32mgLd3_DZ>RTAb5ZDjSj0
+R2
+ISP_Bm:gUl_Sb8<1<WTzIh3
+R3
+S1
+R4
+w1762636193
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/instruction_mem.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/instruction_mem.sv
+!i122 270
+L0 2 11
+R5
+r1
+!s85 0
+31
+R10
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/instruction_mem.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/instruction_mem.sv|
+!i113 1
+R7
+R8
+vprogram_counter
+R0
+R1
+!i10b 1
+!s100 blKFk5>V@LAEN^n49KQ851
+R2
+If<42=PNIa@Szz9IQT<1893
+R3
+S1
+R4
+w1764913536
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/program_counter.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/program_counter.sv
+!i122 268
+L0 2 19
+R5
+r1
+!s85 0
+31
+R6
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/program_counter.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/program_counter.sv|
+!i113 1
+R7
+R8
+vreg_file
+R0
+R1
+!i10b 1
+!s100 V2>_NFnjD=nDn9bhRM2^R2
+R2
+IgT<Da7nEnb3Y2:k=FgIDG0
+R3
+S1
+R4
+w1762636183
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/reg_file.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/reg_file.sv
+!i122 267
+L0 2 29
+R5
+r1
+!s85 0
+31
+R6
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/reg_file.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/reg_file.sv|
+!i113 1
+R7
+R8
+vtest_bench
+R0
+R9
+!i10b 1
+!s100 H^3F4zQbBmF8MSE>leGWh2
+R2
+I]:<LH4d0T>29`f7BG]ikY0
+R3
+S1
+R4
+w1765410914
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv
+!i122 273
+L0 5 92
+R5
+r1
+!s85 0
+31
+R10
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv|
+!i113 1
+R7
+R8
+vtest_bench_hamming
+R0
+!s110 1764913753
+!i10b 1
+!s100 AdURkTdd<6L^1PA[L[78C3
+R2
+IW]k97l[[^0H[A?;A>YA;G2
+R3
+S1
+R4
+w1764732078
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_hamming.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_hamming.sv
+!i122 22
+L0 2 87
+R5
+r1
+!s85 0
+31
+!s108 1764913753.000000
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_hamming.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_hamming.sv|
+!i113 1
+R7
+R8
+vtop_level
+R0
+R9
+!i10b 1
+!s100 U]bh[Dg1M[[I9fLX2R9Bi0
+R2
+I[ZgaU_cMfJL0Y[@DcmdSY2
+R3
+S1
+R4
+w1765149023
+8C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/top_level.sv
+FC:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/top_level.sv
+!i122 271
+L0 2 235
+R5
+r1
+!s85 0
+31
+R10
+!s107 C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/top_level.sv|
+!s90 -reportprogress|300|-work|work|-sv|-stats=none|C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/top_level.sv|
+!i113 1
+R7
+R8

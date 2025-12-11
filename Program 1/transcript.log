@@ -1,0 +1,108 @@
+# vsim -c -do "run -all; quit" -l transcript.log work.test_bench 
+# Start time: 15:44:44 on Dec 10,2025
+# Loading sv_std.std
+# Loading work.test_bench
+# Loading work.DUT
+# Loading work.dat_mem
+# Loading work.instruction_mem
+# Loading work.alu
+# Loading work.reg_file
+# run -all
+# First instruction: 101111111
+# Second instruction: 000111101
+#    2,   -4
+# Memory: mem[0]=00000010 (   2), mem[1]=11111100 (  -4)
+# Init cycle           0: PC=   1, inst=000111101, r0= 63, mem[4]=255
+# Init cycle           1: PC=   2, inst=000000000, r0= 63, mem[4]=255
+# Init cycle           2: PC=   3, inst=000111101, r0=126, mem[4]=255
+# Init cycle           3: PC=   4, inst=000000000, r0=126, mem[4]=255
+# Init cycle           4: PC=   5, inst=000111101, r0=252, mem[4]=255
+# Cycle           0: PC=   8, inst=000111101, done=0
+#     A sign path: PC=  41, inst=101000000, r0=  0, r3=  0, mem[0]=  2, dm_addr=  0, mem_out=  2, reg_write=1
+#     A sign path: PC=  42, inst=000101101, r0=  0, r3=  0, mem[0]=  2, dm_addr=  0, mem_out=  2, reg_write=1
+#     A sign path: PC=  43, inst=101000000, r0=  0, r3=  0, mem[0]=  2, dm_addr=  0, mem_out=  2, reg_write=1
+#     A sign path: PC=  44, inst=010000000, r0=  0, r3=  0, mem[0]=  2, dm_addr=  0, mem_out=  2, reg_write=1
+#     A sign path: PC=  45, inst=000011101, r0=  2, r3=  0, mem[0]=  2, dm_addr=  0, mem_out=  2, reg_write=1
+#     B sign path: PC=  46, inst=101000001, r0=  2, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  47, inst=010000000, r0=  1, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  1, mem_out=252, reg_in=252, reg_write=1
+#     B sign path: PC=  48, inst=000111101, r0=252, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=252, reg_write=1
+#     B sign path: PC=  49, inst=101111111, r0=252, r4=  0, r5=  0, r6=128, r7=252, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in= 63, reg_write=1
+#     B sign path: PC=  50, inst=000000000, r0= 63, r4=  0, r5=  0, r6=128, r7=252, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=126, reg_write=1
+#     B sign path: PC=  51, inst=000111101, r0=126, r4=  0, r5=  0, r6=128, r7=252, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=126, reg_write=1
+#     B sign path: PC=  52, inst=101000010, r0=126, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  2, reg_write=1
+#     B sign path: PC=  53, inst=000111000, r0=  2, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=128, reg_write=1
+#     B sign path: PC=  54, inst=000110101, r0=128, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=128, reg_write=1
+#     B sign path: PC=  55, inst=101000001, r0=128, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  56, inst=010000000, r0=  1, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  1, mem_out=252, reg_in=252, reg_write=1
+#     B sign path: PC=  57, inst=000110001, r0=252, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=128, reg_write=1
+#     B sign path: PC=  58, inst=100000010, r0=128, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  0, reg_write=0
+#     B sign path: PC=  59, inst=101000001, r0=128, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  60, inst=000101010, r0=  1, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  61, inst=000101101, r0=  1, r4=  0, r5=  0, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  62, inst=101000100, r0=  1, r4=  0, r5=  1, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  4, reg_write=1
+#     B sign path: PC=  63, inst=010000000, r0=  4, r4=  0, r5=  1, r6=128, r7=126, mem[1]=252, dm_addr=  4, mem_out=255, reg_in=255, reg_write=1
+#     B sign path: PC=  64, inst=000111101, r0=255, r4=  0, r5=  1, r6=128, r7=126, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=255, reg_write=1
+#     B sign path: PC=  65, inst=101000001, r0=255, r4=  0, r5=  1, r6=128, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  66, inst=010000000, r0=  1, r4=  0, r5=  1, r6=128, r7=255, mem[1]=252, dm_addr=  1, mem_out=252, reg_in=252, reg_write=1
+#     B sign path: PC=  67, inst=000111010, r0=252, r4=  0, r5=  1, r6=128, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  3, reg_write=1
+#     B sign path: PC=  68, inst=000110101, r0=  3, r4=  0, r5=  1, r6=128, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  3, reg_write=1
+#     B sign path: PC=  69, inst=101000001, r0=  3, r4=  0, r5=  1, r6=  3, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  1, reg_write=1
+#     B sign path: PC=  70, inst=000110000, r0=  1, r4=  0, r5=  1, r6=  3, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  4, reg_write=1
+#     B sign path: PC=  71, inst=000100101, r0=  4, r4=  0, r5=  1, r6=  3, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  4, reg_write=1
+#     B sign path: PC=  72, inst=101000000, r0=  4, r4=  4, r5=  1, r6=  3, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  0, reg_write=1
+#     B sign path: PC=  73, inst=100000011, r0=  0, r4=  4, r5=  1, r6=  3, r7=255, mem[1]=252, dm_addr=  0, mem_out=  2, reg_in=  0, reg_write=0
+#     Init path: PC=  80, inst=101000000, r0=  0, r1=  0, r2=  0, r3=  2, r4=  4, r5=  1, r6=  3, r7=255, reg_write=1
+#     Init path: PC=  81, inst=000110101, r0=  0, r1=  0, r2=  0, r3=  2, r4=  4, r5=  1, r6=  3, r7=255, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  0, r2=  0, r3=  2, r4=  4, r5=  1, r6=  0, r7=255, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  0, r2=  0, r3=  4, r4=  2, r5=  1, r6=  1, r7=  1, reg_write=1
+# Cycle         100: PC= 112, inst=101000000, done=0
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  0, r2=  0, r3=  8, r4=  1, r5=  1, r6=  2, r7=  1, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3= 16, r4=  0, r5=  1, r6=  3, r7=  1, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3= 32, r4=  0, r5=  1, r6=  4, r7=  1, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3= 64, r4=  0, r5=  1, r6=  5, r7=  1, reg_write=1
+# Cycle         200: PC= 108, inst=000100101, done=0
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3=128, r4=  0, r5=  1, r6=  6, r7=  1, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3=  0, r4=  0, r5=  1, r6=  7, r7=  1, reg_write=1
+#     Init path: PC=  82, inst=101001000, r0=  0, r1=  8, r2=  0, r3=  0, r4=  0, r5=  1, r6=  8, r7=  1, reg_write=1
+#     Loop end: r1=  8, r2=  0, r5=  1
+#     Negate: PC= 117, inst=101000100, r0=  1, r1=  8, r2=  0, r6=  8, r7=  8
+#     Negate: PC= 118, inst=010000000, r0=  4, r1=  8, r2=  0, r6=  8, r7=  8
+#     Negate: PC= 119, inst=000111101, r0=255, r1=  8, r2=  0, r6=  8, r7=  8
+#     Negate: PC= 120, inst=101000000, r0=255, r1=  8, r2=  0, r6=  8, r7=255
+#     Negate: PC= 121, inst=000001000, r0=  0, r1=  8, r2=  0, r6=  8, r7=255
+#     Negate: PC= 122, inst=000111010, r0=  8, r1=  8, r2=  0, r6=  8, r7=255
+#     Negate: PC= 123, inst=000110101, r0=247, r1=  8, r2=  0, r6=  8, r7=255
+#     Negate: PC= 124, inst=101000001, r0=247, r1=  8, r2=  0, r6=247, r7=255
+#     Negate: PC= 125, inst=000110000, r0=  1, r1=  8, r2=  0, r6=247, r7=255
+#     Negate: PC= 126, inst=000001101, r0=248, r1=  8, r2=  0, r6=247, r7=255
+#     Negate: PC= 127, inst=100000111, r0=248, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 128, inst=101000100, r0=248, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 129, inst=010000000, r0=  4, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 130, inst=000111101, r0=255, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 131, inst=101000000, r0=255, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 132, inst=000010000, r0=  0, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 133, inst=000111010, r0=  0, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 134, inst=000010101, r0=255, r1=248, r2=  0, r6=247, r7=255
+#     Negate: PC= 135, inst=001001000, r0=255, r1=248, r2=255, r6=247, r7=255
+#     Store result: PC= 147, r1=248, r2=255, r0=255
+#     Store result: PC= 148, r1=248, r2=255, r0=255
+#     Store result: PC= 149, r1=248, r2=255, r0=  0
+#     Store result: PC= 150, r1=248, r2=255, r0=255
+#     Store result: PC= 151, r1=248, r2=255, r0=255
+#     Store result: PC= 152, r1=248, r2=255, r0=  3
+#     Store result: PC= 153, r1=248, r2=255, r0=  3
+#     Store result: PC= 154, r1=248, r2=255, r0=  0
+#     Store result: PC= 155, r1=248, r2=255, r0=248
+#     Store result: PC= 156, r1=248, r2=255, r0=248
+# DONE at cycle         292, PC= 157
+# Result in memory: mem[2]=xxxxxxxx (   x), mem[3]=11111000 (  -8)
+# Combined result: {mem[2],mem[3]} = xxxxxxxx11111000 (     X)
+# Expected result:     -8 (1111111111111000)
+# Boo!    2 *   -4 should =     -8, got      X
+# ** Note: $stop    : C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv(92)
+#    Time: 30170 ns  Iteration: 0  Instance: /test_bench
+# Break in Module test_bench at C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv line 92
+# Stopped at C:/Users/rabde/Documents/FA25/CSE141L/CSE_141L_Project/Program 1/test_bench_prod2.sv line 92
+#  quit
+# End time: 15:44:45 on Dec 10,2025, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0

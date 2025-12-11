@@ -3,7 +3,7 @@ module program_counter(
   input       clk,
               init,
   input[7:0]  branch_amt, // 1 by default
-  output[7:0] dest);
+  output logic[7:0] dest);
   // still not really sure what args we're going to use
 
   logic[7:0] pc_value; // this is the program counter address
@@ -12,9 +12,9 @@ module program_counter(
   always_ff @(posedge clk)
     if (init)
       pc_value <= 0;
-    else begin
-      dest <= pc_value + branch_amt;
+    else
       pc_value <= pc_value + branch_amt;
-    end
+
+  assign dest = pc_value;
 
 endmodule

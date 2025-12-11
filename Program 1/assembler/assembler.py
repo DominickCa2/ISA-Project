@@ -8,8 +8,8 @@ class RTypeEncoder:
             'XOR': {'opcode': '000', 'format': 'R', 'funct': '010'},
             'SLT': {'opcode': '000', 'format': 'R', 'funct': '011'},
             'MOVE': {'opcode': '000', 'format': 'R', 'funct': '101'},
-            'LSR': {'opcode': '000', 'format': 'R', 'funct': '110'},   
-            'LSL': {'opcode': '000', 'format': 'R', 'funct': '111'},  
+            'LSR': {'opcode': '000', 'format': 'R', 'funct': '110'},
+            # 'LSL' removed - replaced with HALT instruction (opcode 111)  
             
             # r-type instructions (opcode 010) - memory operations
             'LOAD': {'opcode': '010', 'format': 'R', 'funct': '000'},
@@ -32,10 +32,10 @@ class ITypeEncoder:
     @staticmethod
     def get_instructions():
         return {
-            'MOVI': {'opcode': '101', 'format': 'I'}, 
-            'BNZ': {'opcode': '011', 'format': 'I'}, 
-            'BEZ': {'opcode': '100', 'format': 'I'}, 
-            'B': {'opcode': '111', 'format': 'I'}
+            'MOVI': {'opcode': '101', 'format': 'I'},
+            'BNZ': {'opcode': '011', 'format': 'I'},
+            'BEZ': {'opcode': '100', 'format': 'I'},
+            'B': {'opcode': '001', 'format': 'I'}  # Fixed: break is opcode 001
         }
     
     @staticmethod
@@ -51,21 +51,43 @@ class ITypeEncoder:
         imm_bits = "------"
         if (opcode == 'MOVI'):
             imm_bits = parse_immediate_func(parts[1])
+            return opcode_bits + sign_extend(imm_bits, 6)
         else:
+            # For branch/jump instructions (B, BEZ, BNZ), use 4-bit jump index with zero padding
             label = parts[1]
             if (label[0].isdigit()):
                 imm_bits = parse_immediate_func(label)
             else:
                 imm_bits = parse_immediate_func(str(lut[label]))
-        return opcode_bits + sign_extend(imm_bits, 6)
+            # Use only 4 bits for jump index, pad upper 2 bits with zeros
+            jump_index = sign_extend(imm_bits, 4)
+            return opcode_bits + '00' + jump_index
             
 
+class HaltEncoder:
+    @staticmethod
+    def get_instructions():
+        return {
+            'HALT': {'opcode': '111', 'format': 'H'}  # HALT instruction (no operands)
+        }
+
+    @staticmethod
+    def encode(opcode, parts, inst_info):
+        # HALT has no operands, just opcode + zeros
+        if len(parts) != 1:
+            raise ValueError(f"HALT instruction takes no operands")
+
+        opcode_bits = inst_info['opcode']
+        # Fill remaining 6 bits with zeros
+        return opcode_bits + '000000'
+
 class ProcessorAssembler:
-    def __init__(self): 
+    def __init__(self):
         # combine all instruction types
         self.INSTRUCTIONS = {}
         self.INSTRUCTIONS.update(RTypeEncoder.get_instructions())
         self.INSTRUCTIONS.update(ITypeEncoder.get_instructions())
+        self.INSTRUCTIONS.update(HaltEncoder.get_instructions())
         self.machine_code = []
         self.LABELS = {}
 
@@ -98,19 +120,21 @@ class ProcessorAssembler:
         # route to appropriate encoder
         parts = instruction.replace(',', '').split()
         opcode = parts[0].upper()
-        
+
         if opcode not in self.INSTRUCTIONS:
             raise ValueError(f"Unknown instruction: {opcode}")
-        
+
         inst_info = self.INSTRUCTIONS[opcode]
         format_type = inst_info['format']
-        
+
         # route to appropriate encoder class
         if format_type == 'R':
             return RTypeEncoder.encode(opcode, parts, inst_info, self.parse_register)
         elif format_type == 'I':
             return ITypeEncoder.encode(opcode, parts, inst_info, self.parse_immediate, self.LABELS)
             # Probably don't need self.parse ??? since they can be static methods
+        elif format_type == 'H':
+            return HaltEncoder.encode(opcode, parts, inst_info)
         else:
             raise ValueError(f"Unknown format type: {format_type}")
     

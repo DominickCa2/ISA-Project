@@ -62,6 +62,7 @@
 	slt 	r3
 	bez 	loop1
 	movi 	8
-	store 	r1 	
+	store 	r1
 	movi 	9
-	store   r2 	
+	store   r2
+	halt
