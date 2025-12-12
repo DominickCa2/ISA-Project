@@ -437,7 +437,13 @@ skip_add2:
     // Load 0x80 from mem[7]
     movi    7
     load    r0
-    and     r4  
+    and     r4  // r0 = inter[7:0] & 0x80
+    move    r1  // now r1 = 0x80 if inter[7] = 1
+    movi    7   // just trying to set up the right shift now
+    move    r7
+    movi    0
+    add     r1
+    lsr     r7  // now r0 should be either 0x00 >> 8 or 0x80 >> 8
     move    r1  // now r1 = 1 if left-shift overflows - for lsb
 
     // Now do the actual shift part
@@ -451,16 +457,20 @@ skip_add2:
     movi    7
     load    r0
     and     r5
+    move    r2  // now r2 = 0x80 if inter[15] = 1
+    movi    7   // just trying to set up the right shift now
+    move    r7
+    movi    0
+    add     r2
+    lsr     r7  // now r0 should be either 0x00 >> 8 or 0x80 >> 8
     move    r2  // now r2 = 1 if left-shift overflows - for msb
 
     // Now do the actual shift part
     movi    0
     add     r5 
-    add     r5
+    add     r5  
+    add     r1  // Add the carry bit from r1
     move    r5
-
-    // Add the carry bit from r1 to inter[15:8]
-    add     r1
 
     // Left shift inter[23:16]
     movi    0
@@ -468,6 +478,7 @@ skip_add2:
     add     r6
     // Now add the carry bit from r2 to inter[23:16]
     add     r2
+    move    r6
     
     // ===== shift abs_C right by 1 =====
     // Load abs_C back from mem[9]
