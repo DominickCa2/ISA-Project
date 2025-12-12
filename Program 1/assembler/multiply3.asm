@@ -182,10 +182,10 @@ move	r7		// r7 = C (save original)
 // Now it's stored in mem[5]
 movi	1
 load	r0		// reload C
-move    r5 
+move    r7 
 movi    7
 load    r0      // r0 = 0x80
-and	    r5		// r0 = C & 0x80
+and	    r7		// r0 = C & 0x80
 bez	c_positive	// if bit 7 = 0, C is positive
 
 // C is negative, flip result sign and negate C
@@ -193,27 +193,34 @@ movi	1
 xor	    r6		// flip result_sign bit
 move	r6		// update r6
 
-//  B = ~B + 1
+//  C = ~C + 1
 movi	6
 load	r0		// r0 = 0xFF
 move	r7		// r7 = 0xFF (save it)
 movi	1
 load	r0		// r0 = C
-xor	    r7		// r0 = C XOR 0xFF = ~B
-move	r5		// r5 = ~C (save it!)
+xor	    r7		// r0 = C XOR 0xFF = ~C
+move    r7      // r7 = ~C
 movi	1		// r0 = 1
-add	    r5		// r0 = ~C + 1 = -C
-move	r5		// r5 = abs_C
+add	    r7		// r0 = ~C + 1 = -C
+move	r7		// r5 = abs_C
 movi	0
 bez	    init_multiply
 
 c_positive:
-movi	1
-load	r0		// r0 = B
-move	r5		// r5 = abs_B = B
+movi	2
+load	r0		// r0 = C
+move	r7		// r5 = abs_B = C
 
 
 init_multiply:
+// Store |C| into mem[9]
+movi    9
+move    r1
+movi    0
+add     r7
+store   r1
+
 // init product = 0
 movi	0
 move	r1		// r1 = product_low = 0
@@ -224,13 +231,6 @@ movi    8
 move    r7
 movi    0
 add     r6
-store   r7
-
-// Store |C| into mem[9]
-movi    9
-move    r7
-movi    0
-add     r5
 store   r7
 
 // init loop counter = 0
@@ -337,7 +337,7 @@ loop_end:
     add     r2
     move    r5
 
-// Zero-out r6 (overflow)
+// Zero-out r6 (overflow for intermediate operand)
     movi    0
     move    r6
 
