@@ -55,6 +55,8 @@ class ITypeEncoder:
         else:
             # For branch/jump instructions (B, BEZ, BNZ), use 4-bit jump index with zero padding
             label = parts[1]
+            print(f"Label: {label}")
+            print(f"lut[label]: {lut[label]}")
             if (label[0].isdigit()):
                 imm_bits = parse_immediate_func(label)
             else:
@@ -92,7 +94,7 @@ class ProcessorAssembler:
         self.LABELS = {}
 
     # Set lut = false if you want to print out the line nums to set your lut to
-    def get_labels(self, input_file, lut=True):
+    def get_labels(self, input_file, lut=False):
         try:
             with open(input_file, 'r') as f:
                 lines = f.readlines()
@@ -199,6 +201,8 @@ class ProcessorAssembler:
                 
                 try:
                     machine_code = self.encode_instruction(line)
+                    if (len(machine_code) != 9):
+                        raise ValueError(f"Incorrect number of bits for instruction {line_num}")
                     self.machine_code.append(machine_code)
                     print(f"Line {line_num:2d}: {line:20} -> {machine_code}")
                 except Exception as e:
@@ -267,5 +271,5 @@ B r4"""
         # with open("test_r.asm", "w") as f:
         #     f.write(test_code)
         
-        assembler.assemble("hamming_comments.asm", "test_r.bin")
+        assembler.assemble("multiply.asm", "test_r.bin")
 

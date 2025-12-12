@@ -15,8 +15,9 @@
 //   r1: product_low (low 8 bits of result)
 //   r2: product_high (high 8 bits of result)
 //   r3: abs_A (absolute value of A)
-//   r4: abs_B (absolute value of B)
-//   r5: result_sign (0 = positive, 1 = negative)
+//   r4: abs_A (left-shift overflow)
+//   r5: abs_B (absolute value of B)
+//   r6: result_sign (0 = positive, 1 = negative)
 //   r6: loop counter
 //   r7: temporary register
 
@@ -36,7 +37,7 @@ move	r6		// r6 = 4 (save address to r6 instead)
 movi	0
 add	r7		// r0 = 0 + 255 = 0xFF (restore value)
 store	r6		// mem[4] = 0xFF (use r6 for address)
-
+// Commented this out so we can use r6 for sign count
 
 // load A and check its sign
 movi	0
@@ -50,15 +51,29 @@ move	r7		// r7 = 126 (save it!)
 movi	2		// r0 = 2
 add	r7		// r0 = 2 + 126 = 128 = 0x80
 move	r6		// r6 = 0x80 (save it)
+// Store 0x80 in mem[5] 
+movi    5
+move    r7 // overwrite r7 (we can get A later if we load from mem[0])
+movi    0
+add     r6
+store   r7  // Now we have mem[5] = 0x80
+
+// Now set the sign counter
+movi    0
+move    r6  // r6 = sign count
 
 movi	0
-add	r7		// r0 = A
-and	r6		// r0 = A & 0x80 (test bit 7)
-bez	a_positive	// if bit 7 = 0, A is positive
+load    r0
+move    r3  // also set r3 = A now
+// add	    r7		// r0 = A
+movi    5   
+load    r0  // r0 = 0x80
+and	    r6		// r0 = A & 0x80 (test bit 7)
+bez	    a_positive	// if bit 7 = 0, A is positive
 
 // A is negative, set sign flag and negate A
 movi	1
-move	r5		// r5 = result_sign = 1 (will flip if B also negative)
+move	r6		// r6 = result_sign = 1 (will flip if B also negative)
 
 // A = ~A + 1 (two's complement)
 // Load 0xFF from mem[4] into a temp register
@@ -77,7 +92,7 @@ bez	check_b_sign
 
 a_positive:
 movi	0
-move	r5		// r5 = result_sign = 0
+move	r6		// r6 = result_sign = 0
 movi	0
 load	r0		// r0 = A
 move	r3		// r3 = abs_A = A
@@ -90,22 +105,19 @@ move	r7		// r7 = B (save original)
 
 // test bit 7 of B (check if B < 0)
 // 0x80 again
-movi	0x3F		// r0 = 63
-add	r0		// r0 = 126
-move	r7		// r7 = 126 
-movi	2		// r0 = 2
-add	r7		// r0 = 2 + 126 = 128 = 0x80
-move	r6		// r6 = 0x80 (save it)
-
+// Now it's stored in mem[5]
 movi	1
 load	r0		// reload B
-and	r6		// r0 = B & 0x80
+move    r5 
+movi    5
+load    r0      // r0 = 0x80
+and	    r5		// r0 = B & 0x80
 bez	b_positive	// if bit 7 = 0, B is positive
 
 // B is negative, flip result sign and negate B
 movi	1
-xor	r5		// flip result_sign bit
-move	r5		// update r5
+xor	    r6		// flip result_sign bit
+move	r6		// update r6
 
 //  B = ~B + 1
 movi	4
@@ -113,18 +125,18 @@ load	r0		// r0 = 0xFF
 move	r7		// r7 = 0xFF (save it)
 movi	1
 load	r0		// r0 = B
-xor	r7		// r0 = B XOR 0xFF = ~B
-move	r6		// r6 = ~B (save it!)
+xor	    r7		// r0 = B XOR 0xFF = ~B
+move	r5		// r5 = ~B (save it!)
 movi	1		// r0 = 1
-add	r6		// r0 = ~B + 1 = -B
-move	r4		// r4 = abs_B
+add	    r5		// r0 = ~B + 1 = -B
+move	r5		// r5 = abs_B
 movi	0
 bez	init_multiply
 
 b_positive:
 movi	1
 load	r0		// r0 = B
-move	r4		// r4 = abs_B = B
+move	r5		// r5 = abs_B = B
 
 init_multiply:
 // init product = 0
@@ -132,14 +144,20 @@ movi	0
 move	r1		// r1 = product_low = 0
 move	r2		// r2 = product_high = 0
 
+// Store the sign count into mem[6]
+movi    6
+move    r7
+movi    0
+add     r6
+store   r7
+
 // init loop counter = 0
 movi	0
 move	r6		// r6 = counter = 0
 
-// use r3 = multiplicand (shifts left), r4 = multiplier (shifts right)
+// use r3 = multiplicand (shifts left), r5 = multiplier (shifts right)
 // need a temp register for shifted multiplicand high bits
 // recycle r7 for temp operations
-
 
 loop_start:
 	// check if it has completed 8 iterations
@@ -152,7 +170,7 @@ loop_start:
 
 	// check if LSB of multiplier is 1
 	movi	1
-	and	r4		// r0 = abs_B & 1
+	and	r5		// r0 = abs_B & 1
 	bez	skip_add	// if LSB == 0, skip addition
 
 	// product_low += abs_A (with carry detection)
@@ -176,9 +194,9 @@ skip_add:
 	movi	1
 	move	r7		// r7 = 1 (shift amount, set this first!)
 	movi	0
-	add	r4		// r0 = abs_B
+	add	r5		// r0 = abs_B
 	lsr	r7		// r0 = abs_B >> 1
-	move	r4		// r4 = new abs_B
+	move	r5		// r5 = new abs_B
 
 	// ===== increase loop counter =====
 	movi	1
@@ -191,8 +209,9 @@ skip_add:
 
 loop_end:
 	// Check result_sign
-	movi	0
-	add	r5		// r0 = result_sign
+	movi	6
+    load    r0
+    move    r6  // r6 = sign count (got back from mem[6])
 	bez	store_result	// if positive, skip negation
 
 	// step 1 - negate 16-bit result: -(high:low) = ~(high:low) + 1
