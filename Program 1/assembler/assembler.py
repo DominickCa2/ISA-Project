@@ -94,7 +94,7 @@ class ProcessorAssembler:
         self.LABELS = {}
 
     # Set lut = false if you want to print out the line nums to set your lut to
-    def get_labels(self, input_file, lut=False):
+    def get_labels(self, input_file, lut=True):
         try:
             with open(input_file, 'r') as f:
                 lines = f.readlines()

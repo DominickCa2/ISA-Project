@@ -164,55 +164,88 @@ loop_start:
 	movi	8
 	move	r7
 	movi	0
-	add	r6
-	xor	r7		// r0 = counter XOR 8
-	bez	loop_end	// if counter == 8, exit loop
+	add	    r6
+	xor	    r7		// r0 = counter XOR 8
+	bez	    loop_end	// if counter == 8, exit loop
 
 	// check if LSB of multiplier is 1
 	movi	1
-	and	r5		// r0 = abs_B & 1
-	bez	skip_add	// if LSB == 0, skip addition
+	and	    r5		// r0 = abs_B & 1
+	bez	    skip_add	// if LSB == 0, skip addition
 
 	// product_low += abs_A (with carry detection)
 	movi	0
-	add	r1		// r0 = product_low
+	add	    r1		// r0 = product_low
 	move	r7		// r7 = old product_low
-	add	r3		// r0 = product_low + abs_A
+	add	    r3		// r0 = product_low + abs_A
 	move	r1		// r1 = new product_low
-	slt	r7		// r0 = 1 if carry occurred
-	add	r2		// r0 = product_high + carry
+	slt	    r7		// r0 = 1 if carry occurred
+	add	    r2		// r0 = product_high + carry
+    add     r4      // also add A[15:8] to product_high
 	move	r2		// r2 = new product_high
 
 skip_add:
 	// ===== shift abs_A left by 1 (double it) =====
-	movi	0
-	add	r3		// r0 = abs_A
-	add	r0		// r0 = abs_A * 2
-	move	r3		// r3 = abs_A << 1
+    // Load 0x80 from mem[5]
+    movi    5
+    load    r0
+    and     r3
+    bez     no_overflow // A[7] = 0 -> lsl by 1 will not overflow
+
+    movi    0
+    add     r3
+    add     r3
+    move    r3  // Now A[7:0] is left shifted
+
+    movi    0
+    add     r4
+    add     r4
+    move    r4  // now A[15:8] is left shifted
+
+    // Now add 1 
+    movi    1
+    add     r4
+    move    r4
+
+    movi    0
+    bez     end_shift
+
+no_overflow:
+    movi    0
+    add     r3
+    add     r3
+    move    r3  // now A[7:0] is left shifted
+
+    movi    0
+    add     r4
+    add     r4
+    move    r4  // now A[15:8] is left shifted
+
+end_shift:
 
 	// ===== shift abs_B right by 1 =====
 	movi	1
 	move	r7		// r7 = 1 (shift amount, set this first!)
 	movi	0
-	add	r5		// r0 = abs_B
-	lsr	r7		// r0 = abs_B >> 1
+	add	    r5		// r0 = abs_B
+	lsr	    r7		// r0 = abs_B >> 1
 	move	r5		// r5 = new abs_B
 
 	// ===== increase loop counter =====
 	movi	1
-	add	r6		// r0 = counter + 1
+	add	    r6		// r0 = counter + 1
 	move	r6		// r6 = new counter
 
 	// branch back to start of loop
 	movi	0
-	bez	loop_start
+	bez	    loop_start
 
 loop_end:
 	// Check result_sign
 	movi	6
     load    r0
     move    r6  // r6 = sign count (got back from mem[6])
-	bez	store_result	// if positive, skip negation
+	bez	    store_result	// if positive, skip negation
 
 	// step 1 - negate 16-bit result: -(high:low) = ~(high:low) + 1
 	// load 0xFF and invert low byte
@@ -220,24 +253,24 @@ loop_end:
 	load	r0		// r0 = 0xFF
 	move	r7		// r7 = 0xFF (save for later)
 	movi	0
-	add	r1		// r0 = product_low
-	xor	r7		// r0 = product_low XOR 0xFF = ~product_low
+	add	    r1		// r0 = product_low
+	xor	    r7		// r0 = product_low XOR 0xFF = ~product_low
 	move	r6		// r6 = ~product_low (save it!)
 	movi	1		// r0 = 1
-	add	r6		// r0 = ~product_low + 1
+	add	    r6		// r0 = ~product_low + 1
 	move	r1		// r1 = new_low (update in place)
 
 	// step 2 - Check for carry from low byte addition
 	// carry occurred if (~product_low + 1) == 0 (product_low was 0xFF)
-	bez	low_carried	// if new_low == 0, there was a carry
+	bez	    low_carried	// if new_low == 0, there was a carry
 
 	// no carry from low byte
 	movi	4
 	load	r0		// r0 = 0xFF
 	move	r7		// r7 = 0xFF
 	movi	0
-	add	r2		// r0 = product_high
-	xor	r7		// r0 = ~product_high (no carry to add)
+	add	    r2		// r0 = product_high
+	xor	    r7		// r0 = ~product_high (no carry to add)
 	move	r2		// r2 = new_high
 	b	finish_negate	// unconditional jump to skip low_carried path
 
@@ -260,20 +293,20 @@ finish_negate:
 store_result:
 	// store high byte to mem[2]
 	movi	2
-	and	r0		// NOP: r0 = r0 & r0, inconsequential operation
+	and	    r0		// NOP: r0 = r0 & r0, inconsequential operation
 	move	r7
 	movi	0
-	add	r2		// r0 = product_high
-	and	r0		// NOP
+	add	    r2		// r0 = product_high
+	and	    r0		// NOP
 	store	r7		// mem[2] = product_high
 
 	// store low byte to mem[3]
 	movi	3
-	and	r0		// NOP
+	and	    r0		// NOP
 	move	r7
 	movi	0
-	add	r1		// r0 = product_low
-	and	r0		// NOP: allow r0 write to propagate
+	add	    r1		// r0 = product_low
+	and	    r0		// NOP: allow r0 write to propagate
 	store	r7		// mem[3] = product_low
 
 // ===== halt instruction =====
