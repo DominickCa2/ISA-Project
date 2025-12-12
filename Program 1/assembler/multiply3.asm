@@ -424,6 +424,8 @@ loop2_start:
     load    r0
     // Just add carry bit now
     add     r3
+    // Actually also add r6
+    add     r6
     move    r3  // now r3 = new product_high
     movi    11
     move    r7
