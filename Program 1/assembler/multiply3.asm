@@ -18,109 +18,169 @@
 //   r2: product_mid (mid 8 bits of result)
 //   r3: product_high (high 8 bits of result)
 //   r4: abs_A (absolute value of A)
-//   r5: abs_B (absolute value of B)
+//   r5: abs_A (left-shift overflow)
+//   r6: abs_B (absolute value of B)
+//   [r6, r5]: intermediate value (|A| * |B|) - 2nd part
 //   r6: abs_C (absolute value of C)
 //   r7: result_sign (0 = positive, 1 = negative)
 //   r7: loop counter
 
-//  mem[6]: result_sign
+//  mem[8]: result_sign
 
 // store 0xFF in a temp location for bitwise NOT operations
 // 0xFF = 0x3F + 0x3F + 0x3F + 0x3F + 0x03
 
-main: 
-// Load stuff into registers
-    movi    0
-    load    r0
-    move    r4  // r4 = A
-    movi    1
-    load    r0
-    move    r5  // r5 = B
-    movi    2
-    load    r0
-    move    r6  // r6 = C
-    movi    0
-    move    r7  // r7 is the sign flag (if odd: res is negative)
+// store 0xFF in a temp location for bitwise NOT operations
+// 0xFF = 0x3F + 0x3F + 0x3F + 0x3F + 0x03
+movi	0x3F		// r0 = 63
+move	r7		// r7 = 63
+add	    r0		// r0 = 126
+move	r7		// r7 = 126
+add	    r0		// r0 = 252
+move	r7		// r7 = 252 (save it!)
+movi	3		// r0 = 3
+add	    r7		// r0 = 3 + 252 = 255 = 0xFF
+move	r7		// r7 = 255 (save the value!)
+movi	6		//  mem[6] as scratch
+move	r6		// r6 = 4 (save address to r6 instead)
+movi	0
+add	    r7		// r0 = 0 + 255 = 0xFF (restore value)
+store	r6		// mem[4] = 0xFF (use r6 for address)
+// Commented this out so we can use r6 for sign count
 
-// Initialize product registers
-    movi    0
-    move    r1
-    movi    0
-    move    r2
-    movi    0
-    move    r3
+// load A and check its sign
+movi	0
+load	r0		// r0 = A
+move	r7		// r7 = A (save original)
 
-    // if (a < 0)
-    movi    0x80
-    and     r4
-    bez     a_positive
-    movi    1
-    move    r7  // set sign flag to 1 if A < 0
-    // Flip bits, add 1
-    movi    0xFF
-    xor     r4
-    move    r4
-    movi    1
-    add     r4  
-    move    r4  // now we have positive version of A
+//  0x80 to test sign bit: 0x80 = 0x3F + 0x3F + 2
+movi	0x3F		// r0 = 63
+add	    r0		// r0 = 126
+move	r7		// r7 = 126 (save it!)
+movi	2		// r0 = 2
+add	    r7		// r0 = 2 + 126 = 128 = 0x80
+move	r6		// r6 = 0x80 (save it)
+// Store 0x80 in mem[7] 
+movi    7
+move    r7 // overwrite r7 (we can get A later if we load from mem[0])
+movi    0
+add     r6
+store   r7  // Now we have mem[5] = 0x80
+
+// Now set the sign counter
+movi    0
+move    r6  // r6 = sign count
+
+movi	0
+load    r0
+move    r3  // also set r3 = A now
+// add	    r7		// r0 = A
+movi    7   
+load    r0  // r0 = 0x80
+and	    r6		// r0 = A & 0x80 (test bit 7)
+bez	    a_positive	// if bit 7 = 0, A is positive
+
+// A is negative, set sign flag and negate A
+movi	1
+move	r6		// r6 = result_sign = 1 (will flip if B also negative)
+
+// A = ~A + 1 (two's complement)
+// Load 0xFF from mem[4] into a temp register
+movi	6
+load	r0		// r0 = 0xFF
+move	r7		// r7 = 0xFF (save it)
+movi	0
+load	r0		// r0 = A
+xor	    r7		// r0 = A XOR 0xFF = ~A (bitwise NOT)
+move	r6		// r6 = ~A (save it!)
+movi	1		// r0 = 1
+add	    r6		// r0 = ~A + 1 = -A
+move	r3		// r3 = abs_A
+movi	0
+bez	check_b_sign
 
 a_positive:
-    // if (b < 0)
-    movi    0x80
-    and     r5
-    bez     b_positive
-    movi    1
-    add     r7  // Increment sign flag
-    // Flip bits, add 1
-    movi    0xFF
-    xor     r5
-    move    r5
-    movi    1
-    add     r5
-    move    r5  // now we have positive version of B
+movi	0
+move	r6		// r6 = result_sign = 0
+movi	0
+load	r0		// r0 = A
+move	r3		// r3 = abs_A = A
+
+// same procedure for B
+check_b_sign:
+movi	1
+load	r0		// r0 = B
+move	r7		// r7 = B (save original)
+
+// test bit 7 of B (check if B < 0)
+// 0x80 again
+// Now it's stored in mem[5]
+movi	1
+load	r0		// reload B
+move    r5 
+movi    5
+load    r0      // r0 = 0x80
+and	    r5		// r0 = B & 0x80
+bez	b_positive	// if bit 7 = 0, B is positive
+
+// B is negative, flip result sign and negate B
+movi	1
+xor	    r6		// flip result_sign bit
+move	r6		// update r6
+
+//  B = ~B + 1
+movi	6
+load	r0		// r0 = 0xFF
+move	r7		// r7 = 0xFF (save it)
+movi	1
+load	r0		// r0 = B
+xor	    r7		// r0 = B XOR 0xFF = ~B
+move	r5		// r5 = ~B (save it!)
+movi	1		// r0 = 1
+add	    r5		// r0 = ~B + 1 = -B
+move	r5		// r5 = abs_B
+movi	0
+bez	    init_multiply
 
 b_positive:
-    // if (c < 0)
-    movi    0x80
-    and     r6
-    bez     c_positive
-    movi    1
-    add     r7  // Increment sign flag
-    // Flip bits, add 1
-    movi    0xFF
-    xor     r6
-    move    r6
-    movi    1
-    add     r6
-    move    r6  // now we have positive version of C
+movi	1
+load	r0		// r0 = B
+move	r5		// r5 = abs_B = B
 
-c_positive:
-    // Just store the result_sign into mem[6] now to free up r7
-    // Figure out the result sign - 0: pos, 1: neg
-    movi    0x01
-    and     r7
-    move    r7 
-    movi    6
-    store   r7
-    // Now we can use r7 as the loop counter
-    movi    0
-    move    r7
+init_multiply:
+// init product = 0
+movi	0
+move	r1		// r1 = product_low = 0
+move	r2		// r2 = product_high = 0
 
-// Pretty much copypaste from program2
-loop1:
+// Store the sign count into mem[7]
+movi    7
+move    r7
+movi    0
+add     r6
+store   r7
+
+// init loop counter = 0
+movi	0
+move	r6		// r6 = counter = 0
+
+// use r3 = multiplicand (shifts left), r5 = multiplier (shifts right)
+// need a temp register for shifted multiplicand high bits
+// recycle r7 for temp operations
+
+loop_start:
 	// check if it has completed 8 iterations
 	movi	8
-
-	// move	r7
-	// movi	0 
-	// add	    r6
+	move	r7
+	movi	0
+	add	    r6
 	xor	    r7		// r0 = counter XOR 8
-	bez	    loop1_end	// if counter == 8, exit loop
-    // Do we right shift at some point?
+	bez	    loop_end	// if counter == 8, exit loop
+
 	// check if LSB of multiplier is 1
 	movi	1
 	and	    r5		// r0 = abs_B & 1
-	bez	    skip_add1	// if LSB == 0, skip addition
+	bez	    skip_add	// if LSB == 0, skip addition
 
 	// product_low += abs_A (with carry detection)
 	movi	0
@@ -130,137 +190,134 @@ loop1:
 	move	r1		// r1 = new product_low
 	slt	    r7		// r0 = 1 if carry occurred
 	add	    r2		// r0 = product_high + carry
+    add     r4      // also add A[15:8] to product_high
 	move	r2		// r2 = new product_high
 
-skip_add1:
+skip_add:
 	// ===== shift abs_A left by 1 (double it) =====
-	movi	0
-	add	    r4		// r0 = abs_A
-	add	    r0		// r0 = abs_A * 2
-	move	r4		// r3 = abs_A << 1
+    // Load 0x80 from mem[5]
+    movi    7
+    load    r0
+    and     r3
+    bez     no_overflow // A[7] = 0 -> lsl by 1 will not overflow
+
+    movi    0
+    add     r3
+    add     r3
+    move    r3  // Now A[7:0] is left shifted
+
+    movi    0
+    add     r4
+    add     r4
+    move    r4  // now A[15:8] is left shifted
+
+    // Now add 1 
+    movi    1
+    add     r4
+    move    r4
+
+    movi    0
+    bez     end_shift
+
+no_overflow:
+    movi    0
+    add     r3
+    add     r3
+    move    r3  // now A[7:0] is left shifted
+
+    movi    0
+    add     r4
+    add     r4
+    move    r4  // now A[15:8] is left shifted
+
+end_shift:
 
 	// ===== shift abs_B right by 1 =====
 	movi	1
 	move	r7		// r7 = 1 (shift amount, set this first!)
 	movi	0
-	add	    r4		// r0 = abs_B
+	add	    r5		// r0 = abs_B
 	lsr	    r7		// r0 = abs_B >> 1
-	move	r4		// r4 = new abs_B
+	move	r5		// r5 = new abs_B
 
 	// ===== increase loop counter =====
 	movi	1
-	add	    r7		// r0 = counter + 1
-	move	r7		// r6 = new counter
+	add	    r6		// r0 = counter + 1
+	move	r6		// r6 = new counter
 
 	// branch back to start of loop
 	movi	0
-	bez	    loop1
+	bez	    loop_start
 
-loop1_end:
-
-// Now we move intermediate value (call this int from now on) [r2, r1] to [r5, r4]
-    movi    0
-    add     r2
-    move    r5
-    movi    0
-    add     r1
-    move    r5
-// Now intermediate is in [r5, r4] -> to be multiplied by C (r6)
-
-// Zero-out r1 and r2 now
-    movi    0
-    move    r1
-    move    r2
-
-// Initialize the second loop counter
-    movi    0
-    move    r7
-// Store r7 to mem[7] (cause we ran out of registers)
-    movi    7
-    move    r7
-    movi    0
-    store   r7
-
-// Kinda similar to A * B but we also need to account for 16-bit wide intermediate
-loop2:
-    // Load loop counter back into r7
-    movi    7
-    load    r0
-    move    r7
-	// check if it has completed 8 iterations
+loop_end:
+	// Check result_sign
 	movi	8
-	xor	    r7		// r0 = counter XOR 8
-	bez	    loop2_end	// if counter == 8, exit loop
-    // Store r7 back into mem[7]
-    movi    0
-    add     r7
-    movi    7
-    store   r7  // mem[7] = loop_counter
+    load    r0
+    move    r6  // r6 = sign count (got back from mem[6])
+	bez	    store_result	// if positive, skip negation
 
-	// check if LSB of multiplier is 1
-	movi	1
-	and	    r6		// r0 = abs_C & 1
-	bez	    skip_add2	// if LSB == 0, skip addition
-
-    // product_low += intermediate[7:0] (with carry detection)
+	// step 1 - negate 16-bit result: -(high:low) = ~(high:low) + 1
+	// load 0xFF and invert low byte
+	movi	6
+	load	r0		// r0 = 0xFF
+	move	r7		// r7 = 0xFF (save for later)
 	movi	0
 	add	    r1		// r0 = product_low
-    move	r7		// r7 = old product_low
+	xor	    r7		// r0 = product_low XOR 0xFF = ~product_low
+	move	r6		// r6 = ~product_low (save it!)
+	movi	1		// r0 = 1
+	add	    r6		// r0 = ~product_low + 1
+	move	r1		// r1 = new_low (update in place)
 
-	add	    r4		// r0 = product_low + intermediate[7:0]
-	move	r1		// r1 = new product_low
-	slt	    r7		// r0 = 1 if carry occurred
-	add	    r2		// r0 = product_mid + carry
-	move	r2		// r2 = new product_high
+	// step 2 - Check for carry from low byte addition
+	// carry occurred if (~product_low + 1) == 0 (product_low was 0xFF)
+	bez	    low_carried	// if new_low == 0, there was a carry
 
-    // product_mid += intermediate[15:8] (with carry detection)
-    movi    0
-    add     r2      // r0 = product_mid
-    move    r7      // r7 = old product_mid
-
-    add     r5      // r0 = product_mid + intermediate[15:8]
-    move    r2      // r2 = new product_mid
-    slt     r7      // r0 = 1 if carry occurred
-    add     r3      // r0 = product_high + carry
-    move    r3      // r3 = new product_high
-
-skip_add2:
-	// ===== shift abs_intermediate left by 1 (double it) =====
-    // Shift the intermediate[7:0] left by 1 (and check for overflow)
-    movi    0x80
-    and     r4
-    move    r7
-    movi    8
-    store   r7      // mem[8] = 1 if overflow, 0 if no overflow due to left shifting
-
+	// no carry from low byte
+	movi	6
+	load	r0		// r0 = 0xFF
+	move	r7		// r7 = 0xFF
 	movi	0
-	add	    r3		// r0 = abs_A
-	add	    r0		// r0 = abs_A * 2
-	move	r3		// r3 = abs_A << 1
+	add	    r2		// r0 = product_high
+	xor	    r7		// r0 = ~product_high (no carry to add)
+	move	r2		// r2 = new_high
+	b	finish_negate	// unconditional jump to skip low_carried path
 
-	// ===== shift abs_B right by 1 =====
-	movi	1
-	move	r7		// r7 = 1 (shift amount, set this first!)
+low_carried:
+	// carry from low byte, so add 1 to inverted high byte
+	movi	6
+	load	r0		// r0 = 0xFF
+	move	r7		// r7 = 0xFF
 	movi	0
-	add	    r4		// r0 = abs_B
-	lsr	    r7		// r0 = abs_B >> 1
-	move	r4		// r4 = new abs_B
+	add	    r2		// r0 = product_high
+	xor	    r7		// r0 = ~product_high
+	move	r6		// r6 = ~product_high (save it!)
+	movi	1		// r0 = 1
+	add	    r6		// r0 = ~product_high + 1 (carry)
+	move	r2		// r2 = new_high
 
-	// ===== increase loop counter =====
-    // Load the loop counter back into r7
-    movi    7
-    load    r0
-    move    r7
-    // Increment by 1
-	movi	1
-	add	    r7		// r0 = counter + 1
-	move	r7		// r7 = new counter
-    store   r7      // mem[7] = loop_counter
+finish_negate:
+	// r1 and r2 already updated, no need to move again
 
-	// branch back to start of loop
+store_result:
+	// store high byte to mem[2]
+	movi	2
+	and	    r0		// NOP: r0 = r0 & r0, inconsequential operation
+	move	r7
 	movi	0
-	bez	    loop2
+	add	    r2		// r0 = product_high
+	and	    r0		// NOP
+	store	r7		// mem[2] = product_high
 
-loop2_end:
+	// store low byte to mem[3]
+	movi	3
+	and	    r0		// NOP
+	move	r7
+	movi	0
+	add	    r1		// r0 = product_low
+	and	    r0		// NOP: allow r0 write to propagate
+	store	r7		// mem[3] = product_low
 
-
+// ===== halt instruction =====
+halt:
+	halt

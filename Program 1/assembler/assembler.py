@@ -271,5 +271,5 @@ B r4"""
         # with open("test_r.asm", "w") as f:
         #     f.write(test_code)
         
-        assembler.assemble("multiply.asm", "test_r.bin")
+        assembler.assemble("multiply3.asm", "test_r.bin")
 
