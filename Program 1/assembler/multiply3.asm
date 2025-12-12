@@ -173,14 +173,10 @@ load	r0		// r0 = B
 move	r5		// r5 = abs_B = B
 
 check_c_sign:
-movi	2
-load	r0		// r0 = C
-move	r7		// r7 = C (save original)
-
 // test bit 7 of B (check if B < 0)
 // 0x80 again
 // Now it's stored in mem[5]
-movi	1
+movi	2
 load	r0		// reload C
 move    r7 
 movi    7
@@ -554,13 +550,14 @@ loop2_end:
     move    r4  // r4 stores carry bit
 
     // Now flip, add 1 to middle byte
-    movi    4
-    load    r0
+    movi    6
+    load    r0  
     move    r7  // r7 = 0xFF
     movi    0
     add     r2  // r0 = prod_mid
     xor     r7  // r0 = ~prod_mid
     add     r4  // add the carry bit
+    move    r2
 
     // Check for carry in middle byte addition
     movi    1
@@ -570,20 +567,21 @@ loop2_end:
     add     r2  // r0 = prod_mid
     slt     r7  // Gives guaranteed 0 if no carry beforehand
                 // Gives 1 if prod_mid == 0 and we carried before
-    move    r5  // r5 stores prod_mid carry bit
+    move        r5  // r5 stores prod_mid carry bit
 
     // Now flip, add 1 to highest byte
-    movi    4
+    movi    6
     load    r0
     move    r7  // r7 = 0xFF
     movi    0
     add     r1  // r1 = prod_high
     xor     r7  // r0 = ~prod_high
     add     r5  // add the carry bit
+    move    r1  // now r1=new prod_high
 
 store_result:
 	// store high byte to mem[3]
-	movi	3
+	movi	5
 	and	    r0		// NOP: r0 = r0 & r0, inconsequential operation
 	move	r7
 	movi	0
@@ -601,7 +599,7 @@ store_result:
 	store	r7		// mem[4] = product_mid
 
     // store low byte to mem[5]
-    movi	5
+    movi	3
 	and	    r0		// NOP
 	move	r7
 	movi	0
