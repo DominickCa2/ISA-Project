@@ -1,7 +1,7 @@
 // DUT module - full processor implementation for program 2 and 3 testbenches
 // This is a copy of top_level to work with test_bench_prod2 and test_bench_prod3
 module DUT(
-  input        clk,
+  input logic  clk,
                reset,
                start,
   output logic done);
@@ -36,10 +36,11 @@ module DUT(
   logic      carry_out;
   logic      carry_flag;  // carry flag for multi-precision arithmetic
   logic      done_flag;   // halt instruction flag
+  logic      reset_flag;  // Used to detect reset (done in combinational logic cause reset doesn't hold for a whole clock cycle
 
   // jump lookup table
   logic[9:0] jump_table[16];  // 16 possible jump targets (using 4 bits of index)
-  logic[3:0] jump_index;
+  logic[4:0] jump_index;
 
 
   // instantiate stuff
@@ -74,12 +75,13 @@ module DUT(
 
   // sequential logic with jump support
   always_ff @(posedge clk) begin
-    if (reset) begin
+    if (reset_flag == 'b1) begin
       prog_ct <= 'd0;
       // inst is driven by instruction memory, don't assign it here
       // r0 reset via register file
       carry_flag <= 1'b0;     // reset carry flag
-      done_flag <= 1'b0;      // reset done flag
+    end else if (done_flag == 'b1) begin
+      prog_ct <= 'd0;
     end else if (!start) begin
       // program counter with jump support
       case(inst[8:6])
@@ -88,7 +90,7 @@ module DUT(
         end
         'b100: begin  // bez - branch if register equals zero
           // Check r0 if inst[5:3]==0, otherwise check data2_reg
-          if ((inst[5:3] == 3'b000 && data1 == 8'd0) || (inst[5:3] != 3'b000 && data2_reg == 8'd0))
+          if (data1 == 'b0)
             prog_ct <= jump_table[jump_index];
           else
             prog_ct <= prog_ct + 'd1;
@@ -112,11 +114,16 @@ module DUT(
         carry_flag <= carry_out;
       end
 
+      
+      end
+      /*
       // halt instruction sets done flag
       if (inst[8:6] == 3'b111) begin  // halt opcode
-        done_flag <= 1'b1;
+        $display("halt");
+        done_flag <= 'b1;
       end
-    end
+      */
+    
   end
 
   // done signal from halt instruction
@@ -145,17 +152,26 @@ module DUT(
     carry_out = 'b0;
     dm_addr = 'b0;
 
+    reset_flag = 'b0;
+    done_flag = 'b0;
+
     // Jump table for multiply program (updated with correct instruction addresses)
-    jump_table[0] = 10'd41;   // a_positive
-    jump_table[1] = 10'd46;   // check_b_sign
-    jump_table[2] = 10'd74;   // b_positive
-    jump_table[3] = 10'd77;   // init_multiply
-    jump_table[4] = 10'd82;   // loop_start
-    jump_table[5] = 10'd99;   // skip_add
-    jump_table[6] = 10'd114;  // loop_end
-    jump_table[7] = 10'd136;  // low_carried
-    jump_table[8] = 10'd146;  // finish_negate
-    jump_table[9] = 10'd146;  // store_result (same as finish_negate)
+    jump_table[0] = 10'd59;   // a_positive
+    jump_table[1] = 10'd64;   // check_b_sign
+    jump_table[2] = 10'd89;   // b_positive
+    jump_table[3] = 10'd92;   // check_c_sign
+    jump_table[4] = 10'd114;   // c_positive
+    jump_table[5] = 10'd117;   // init_multiply
+    jump_table[6] = 10'd132;  // loop_start
+    jump_table[7] = 10'd150;  // skip_add
+    jump_table[8] = 10'd167;  // no_overflow
+    jump_table[9] = 10'd175;  // end_shift
+    jump_table[10] = 10'd186; // loop_end 
+    jump_table[11] = 10'd210; // loop2_start
+    jump_table[12] = 10'd260; // skip_add2
+    jump_table[13] = 10'd321;  // loop2_end
+    jump_table[14] = 10'd373; // store_result
+    jump_table[15] = 10'd394; // halt
 
     // todo: add mux for alu_src
     case(inst[8:6])
@@ -196,6 +212,7 @@ module DUT(
       'b111: begin
         // No operation needed - done_flag set in sequential block
         // PC will not increment when start goes high
+        done_flag = 'b1;
       end
       // load/store operations
       'b010: begin
@@ -231,6 +248,11 @@ module DUT(
         reg_raddr = inst[5:3];  // Register to check for zero
         jump_index = inst[3:0];  // Jump table index from instruction (4 bits)
       end
+      
     endcase
+    if (reset) begin
+      reset_flag = 'b1;
+      done_flag = 'b0;
+    end 
   end
 endmodule
