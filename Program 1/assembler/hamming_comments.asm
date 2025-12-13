@@ -31,8 +31,11 @@ loop2:
 	xor 	r5 	
 	move 	r5 	// r5 = datamem[i] ^ datamem[j]
 
-	movi 	20
-	store 	r5 	// datamem[9] = c
+    movi    20
+    move    r7
+    movi    0
+    add     r5
+	store 	r7 	// datamem[20] = c
 
 	movi 	0
 	move 	r6 	// r6 = diff
@@ -90,6 +93,15 @@ notMax:
 
 	// outside the for loop now
 	movi 	17
-	store 	r1 	// max in datamem[17]
-	movi 	16
-	store	r2 	// min in datamem[16]
+    move    r7
+    movi    0
+    add     r1
+	store 	r7 	// max in datamem[17]
+
+    movi    16
+    move    r7
+    movi    0
+    add     r2
+	store	r7 	// min in datamem[16]
+
+    halt
