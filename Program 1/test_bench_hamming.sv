@@ -1,5 +1,5 @@
 // program 1-2-3    CSE141L   
-module test_bench;
+module test_bench_hamming;
 
 // connections to DUT: clock, reset, start (request), done (acknowledge) 
   bit  clk,
@@ -12,7 +12,7 @@ module test_bench;
   logic[ 4:0] Max1, Max2;		// addresses of pair w/ largest Hamming distance
   logic[ 7:0] Tmp[16];		    // cache of 16 8-bit values assembled from data_mem
 
-  DUT D1(.clk  (clk  ),	        // your design goes here
+  top_level D1(.clk  (clk  ),	        // your design goes here
 		 .reset(reset),			// rename input/output ports as needed
 		 .start(start),
 		 .done (done )); 
@@ -26,10 +26,13 @@ module test_bench;
 // load operands for program 1 into data memory
 // 16 8-bit operands go into data_mem [0:15]
 // mem[16,17] = min & max Hamming distances among sdata pairs
+    for (int j = 0; j < 5; j++) begin
     #100ns;
 	Min = 'd8;						         // start test bench Min at max value
 	Max = 'd0;						         // start test bench Max at min value
-    $readmemb("test1_2.txt",D1.dm.core);
+    // Changed to inst_mem instead of dm
+    $readmemb("test1_2_copy.txt",D1.dm.core);
+    $readmemb("assembler/hamming.bin", D1.inst_mem.core);
 
     for(int i=0; i<16; i++) begin
       Tmp[i] = {D1.dm.core[i]};
@@ -57,8 +60,8 @@ module test_bench;
         end
 	  end
     end   
-	D1.dm.core[16] = Min;
-	D1.dm.core[17] = Max;
+	// D1.dm.core[16] = Min;
+	// D1.dm.core[17] = Max;
 	#200ns reset = 'b0;
 	#200ns start = 'b0; 
     #200ns wait (done);						 // avoid false done signals on startup
@@ -73,7 +76,9 @@ module test_bench;
 	                          $display("Max pair = %d, %d",Max1, Max2);
 							  $display("Max valu = %b, %b",Tmp[Max1],Tmp[Max2]);// {D1.dm.core[2*Max1],D1.dm.core[2*Max1+1]},{D1.dm.core[2*Max2],D1.dm.core[2*Max2+1]});
     #10ns reset = 1; start = 1; 
-	$stop;
+
+    end
+    $stop;
 end
      	
 // Hamming distance (anticorrelation) between two 16-bit numbers 
