@@ -22,17 +22,23 @@ module test_bench_hamming;
 	#50ns clk = 'b0;
   end
 
+
   initial begin
 // load operands for program 1 into data memory
 // 16 8-bit operands go into data_mem [0:15]
 // mem[16,17] = min & max Hamming distances among sdata pairs
-    for (int j = 0; j < 5; j++) begin
+
+    $readmemb("assembler/hamming.bin", D1.inst_mem.core);
+
+    for (int j = 0; j < 2; j++) begin
     #100ns;
 	Min = 'd8;						         // start test bench Min at max value
 	Max = 'd0;						         // start test bench Max at min value
     // Changed to inst_mem instead of dm
-    $readmemb("test1_2_copy.txt",D1.dm.core);
-    $readmemb("assembler/hamming.bin", D1.inst_mem.core);
+    if (j == 0)
+      $readmemb("test1_2_copy.txt",D1.dm.core);
+    else 
+      $readmemb("test1_2.txt", D1.dm.core);
 
     for(int i=0; i<16; i++) begin
       Tmp[i] = {D1.dm.core[i]};
